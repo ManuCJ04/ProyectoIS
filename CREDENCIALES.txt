@@ -20,8 +20,10 @@ Barra de sesiones (arriba, modo demo)
 -------------------------------------
 Cada pestaña es una sesión abierta (p. ej. un obrador y un repartidor).
 Pulsar una pestaña cambia a esa sesión; todas comparten los mismos datos.
-El número de cada pestaña es lo que tiene pendiente ese actor y cambia al
-momento cuando actúa otro. El contador verde 💬 son los WhatsApp sin leer
+Cada pestaña muestra 📋 tareas pendientes y 💬 WhatsApp sin leer de ese actor.
+Al pasar el ratón se ve el detalle. Cuando una acción genera algo para otra
+sesión aparece un aviso bajo la barra y su pestaña parpadea (pulsarlo cambia
+a esa sesión). El contador verde 💬 son los WhatsApp sin leer
 de esa persona (la gerencia recibe cada pedido nuevo, entrega e incidencia).
 «+ Abrir sesión»: con correo y contraseña, o acceso rápido sin contraseña.
 «+ Abrir sesión» → «Abrir otra ventana»: dos ventanas lado a lado, cada una

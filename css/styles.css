@@ -403,3 +403,32 @@ button.kpi:hover { box-shadow: var(--shadow); }
 .mi-wa { gap: 6px; }
 .mi-wa.con-nuevos { border-color: #25d366; box-shadow: 0 0 0 2px rgba(37, 211, 102, .2); }
 @media (max-width: 900px) { .mi-wa-txt { display: none; } }
+
+/* ───── Barra de sesiones: contadores, vista previa y avisos en directo ───── */
+.ses-badge.tareas { background: var(--accent); color: #1d1611; }
+.ses-tab.novedad { animation: destello 1s ease-out 3; }
+@keyframes destello { 0%, 100% { box-shadow: none; } 40% { box-shadow: 0 0 0 3px #25d366, 0 0 16px rgba(37, 211, 102, .6); } }
+.ses-preview { position: fixed; z-index: 130; width: 330px; max-width: calc(100vw - 16px); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 14px 40px rgba(0, 0, 0, .28); padding: 10px 12px; font-size: .86rem; animation: tin .15s ease-out; }
+.ses-prev-head { display: flex; gap: 10px; align-items: center; font-size: 1.3rem; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.ses-prev-head strong { display: block; font-size: .95rem; }
+.ses-prev-sec { padding: 8px 0 4px; }
+.ses-prev-tit { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; }
+.ses-prev-n { background: var(--accent); color: #1d1611; border-radius: 999px; padding: 0 7px; font-size: .75rem; }
+.ses-prev-n.wa { background: #25d366; color: #06300f; }
+.ses-prev-sec ul { margin: 0; padding-left: 1.1em; }
+.ses-prev-sec li { margin: 2px 0; }
+.ses-prev-wa { background: #f3fbf5; border-left: 3px solid #25d366; border-radius: 6px; padding: 5px 8px; margin: 4px 0; }
+.ses-prev-wa > div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ses-prev-acc { display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--border); margin-top: 4px; }
+.ses-prev-acc:empty { display: none; }
+#ses-avisos { position: fixed; left: 10px; z-index: 125; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 20px)); }
+.ses-aviso { display: flex; gap: 10px; align-items: center; text-align: left; background: #2a2119; color: #fff; border: 0; border-left: 4px solid var(--accent); border-radius: 10px; padding: 9px 12px; box-shadow: 0 10px 28px rgba(0, 0, 0, .3); font: inherit; font-size: .85rem; cursor: pointer; animation: avisoIn .25s ease-out; transition: opacity .35s, transform .35s; }
+.ses-aviso.wa { border-left-color: #25d366; }
+.ses-aviso:hover { background: #3a2d22; }
+.ses-aviso.out { opacity: 0; transform: translateX(-12px); }
+.ses-aviso-ico { font-size: 1.3rem; }
+.ses-aviso-cuerpo { flex: 1; min-width: 0; }
+.ses-aviso-cuerpo strong { display: block; font-size: .8rem; color: #f4e9da; }
+.ses-aviso-txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ses-aviso-ir { font-size: .75rem; opacity: .7; white-space: nowrap; }
+@keyframes avisoIn { from { opacity: 0; transform: translateY(-8px); } }

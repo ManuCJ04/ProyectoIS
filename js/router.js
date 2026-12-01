@@ -61,6 +61,8 @@
   function abrirSesion(tipo, id) {
     var s = App.store.state, x = { tipo: tipo, id: Number(id) }, inf = infoSesion(x);
     if (!inf) { App.ui.toast('Esa cuenta no está activa.', 'error'); return; }
+    ocultarPreview();
+    var av = doc.querySelector('#ses-avisos [data-ses="' + clave(x) + '"]'); if (av) av.remove();
     s.sesion = x; registrarSesion(x); App.store.save();
     go(HOME[inf.rol]);
     avisoWhatsApp(x);
@@ -104,31 +106,113 @@
   }
   function nuevaSesionConCorreo() { App.store.state.sesion = null; App.store.save(); go('login'); }
 
-  /** Lo que tiene pendiente cada actor: cambia cuando actúan los demás, así se ve la interacción. */
+  /** Lo que tiene pendiente cada actor (con detalle) y sus WhatsApp sin leer.
+      Cambia cuando actúan los demás: así se ve la interacción entre sesiones. */
   function pendientes(x) {
     var s = App.store.state, inf = infoSesion(x);
     if (!inf) return null;
-    var n = 0, txt = '';
+    var items = [], txt = '';
+    var cli = function (p) { var c = App.store.byId('clientes', p.idCliente); return c ? c.nombre : ''; };
     switch (inf.rol) {
       case 'Cliente':
-        n = s.pedidos.filter(function (q) { return q.idCliente === inf.ent.id && q.estado === 'Listo' && !q.entregaADomicilio; }).length;
-        txt = n + ' pedido(s) listos para recoger'; break;
+        s.pedidos.forEach(function (q) { if (q.idCliente === inf.ent.id && q.estado === 'Listo' && !q.entregaADomicilio) items.push(q.codigo + ' listo para recoger en tienda'); });
+        txt = 'pedido(s) listos para recoger'; break;
       case 'PersonalMostrador':
-        n = s.pedidos.filter(function (p) { return p.estado === 'Pendiente' || p.estado === 'Pendiente de reprogramar' || (p.estado === 'Listo' && !p.entregaADomicilio); }).length;
-        txt = n + ' pedido(s) por preparar, reprogramar o entregar en tienda'; break;
+        s.pedidos.forEach(function (q) {
+          if (q.estado === 'Pendiente') items.push(q.codigo + ' por preparar · ' + cli(q));
+          else if (q.estado === 'Pendiente de reprogramar') items.push(q.codigo + ' por reprogramar · ' + cli(q));
+          else if (q.estado === 'Listo' && !q.entregaADomicilio) items.push(q.codigo + ' para entregar en tienda · ' + cli(q));
+        });
+        txt = 'pedido(s) por preparar, reprogramar o entregar en tienda'; break;
       case 'OperarioObrador':
-        n = s.pedidos.filter(function (p) { return p.estado === 'En preparación'; }).length;
-        txt = n + ' pedido(s) en preparación'; break;
+        s.pedidos.forEach(function (q) {
+          if (q.estado === 'En preparación') items.push(q.codigo + ' en preparación: ' + q.lineas.map(function (l) { var pr = App.store.byId('productos', l.idProducto); return l.cantidad + '× ' + (pr ? pr.nombre : '?'); }).join(', '));
+        });
+        txt = 'pedido(s) en preparación'; break;
       case 'Repartidor':
         var r = App.GestorReparto.consultarRutaAsignada(inf.ent.id);
-        n = r ? r.puntos.filter(function (pt) { return pt.estado === 'pendiente'; }).length : 0;
-        txt = n + ' parada(s) pendientes en su ruta'; break;
+        if (r && r.estado === 'planificada') items.push('Ruta #' + r.id + ' (' + r.zona + ') planificada: pendiente de iniciar');
+        if (r) r.puntos.forEach(function (pt) { if (pt.estado === 'pendiente') { var q = App.store.byId('pedidos', pt.idPedido); items.push('Parada ' + pt.orden + ' · ' + q.codigo + ' · ' + cli(q)); } });
+        txt = 'tarea(s) de reparto'; break;
       case 'Gerente':
-        n = App.GestorReparto.pedidosPlanificables().length + App.GestorStock.listarStockBajo().length;
-        txt = n + ' aviso(s): pedidos listos sin ruta y alertas de stock'; break;
+        App.GestorReparto.pedidosPlanificables().forEach(function (q) { items.push(q.codigo + ' listo sin ruta · ' + cli(q)); });
+        App.GestorStock.listarStockBajo().forEach(function (l) { items.push(l.estado + ': ' + l.articulo); });
+        txt = 'aviso(s): pedidos sin ruta y alertas de stock'; break;
     }
-    var wa = App.GestorNotificaciones.noLeidas(x).length;
-    return { n: n, txt: txt, wa: wa };
+    var nl = App.GestorNotificaciones.noLeidas(x);
+    return { n: items.length, items: items, txt: items.length + ' ' + txt, wa: nl.length, waMsgs: nl };
+  }
+
+  /* ───── Avisos en directo y vista previa de cada pestaña ───── */
+  var previo = null;          // recuento anterior por sesión, para detectar lo nuevo
+  var avisoTimer = {};
+  var destello = {};         // hasta cuándo parpadea cada pestaña (sobrevive a los redibujados)
+  function detectarNovedades(lista, activa) {
+    var nuevas = [], actual = {};
+    lista.forEach(function (o) {
+      var k = clave(o.x), ant = previo && previo[k];
+      actual[k] = { n: o.p.n, wa: o.p.wa, items: o.p.items };
+      if (!ant || k === activa) return;
+      if (o.p.wa > ant.wa) nuevas.push({ x: o.x, inf: o.inf, wa: true, texto: o.p.waMsgs[o.p.waMsgs.length - 1].mensaje });
+      else if (o.p.n > ant.n) {
+        var nuevo = o.p.items.filter(function (i) { return ant.items.indexOf(i) < 0; })[0] || o.p.txt;
+        nuevas.push({ x: o.x, inf: o.inf, wa: false, texto: nuevo });
+      }
+    });
+    previo = actual;
+    nuevas.forEach(function (a) { destello[clave(a.x)] = Date.now() + 3200; });
+    return nuevas;
+  }
+  function mostrarAvisos(nuevas) {
+    if (!nuevas.length) return;
+    var h = App.ui.h, cont = doc.getElementById('ses-avisos');
+    if (!cont) { cont = h('div', { id: 'ses-avisos', 'aria-live': 'polite' }); doc.body.appendChild(cont); }
+    var bar = doc.querySelector('.demo-bar');
+    cont.style.top = ((bar ? bar.getBoundingClientRect().bottom : 0) + 8) + 'px';
+    nuevas.forEach(function (a) {
+      var k = clave(a.x);
+      var prev = cont.querySelector('[data-ses="' + k + '"]'); if (prev) prev.remove();
+      var el = h('button', { type: 'button', class: 'ses-aviso' + (a.wa ? ' wa' : ''), 'data-ses': k, title: 'Ir a la sesión de ' + a.inf.nombre,
+        onclick: function () { el.remove(); abrirSesion(a.x.tipo, a.x.id); if (a.wa) setTimeout(function () { abrirWhatsApp('mio'); }, 0); } },
+        h('span', { class: 'ses-aviso-ico', 'aria-hidden': 'true' }, a.wa ? '💬' : '📋'),
+        h('span', { class: 'ses-aviso-cuerpo' },
+          h('strong', null, ICONO[a.inf.rol] + ' ' + a.inf.nombre + ' · ' + CORTO[a.inf.rol]),
+          h('span', { class: 'ses-aviso-txt' }, (a.wa ? 'WhatsApp: ' : 'Nueva tarea: ') + a.texto)),
+        h('span', { class: 'ses-aviso-ir', 'aria-hidden': 'true' }, 'Ir →'));
+      cont.appendChild(el);
+      while (cont.children.length > 3) cont.firstChild.remove();
+      clearTimeout(avisoTimer[k]);
+      avisoTimer[k] = setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 350); }, 7000);
+    });
+  }
+
+  var previewEl = null, previewTimer = null;
+  function ocultarPreview() { clearTimeout(previewTimer); if (previewEl) { previewEl.remove(); previewEl = null; } }
+  function programarOcultar() { clearTimeout(previewTimer); previewTimer = setTimeout(ocultarPreview, 220); }
+  function mostrarPreview(tabEl, x, act) {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(function () {
+      ocultarPreview();
+      var h = App.ui.h, inf = infoSesion(x), p = pendientes(x);
+      if (!inf) return;
+      var MAX = 5;
+      var el = h('div', { class: 'ses-preview', role: 'tooltip', onmouseenter: function () { clearTimeout(previewTimer); }, onmouseleave: programarOcultar },
+        h('div', { class: 'ses-prev-head' }, h('span', { 'aria-hidden': 'true' }, ICONO[inf.rol]), h('span', null, h('strong', null, inf.nombre), h('span', { class: 'pop-sub' }, ROL_LABEL[inf.rol] + (act ? ' · sesión activa' : '')))),
+        h('div', { class: 'ses-prev-sec' }, h('div', { class: 'ses-prev-tit' }, '📋 Pendiente', h('span', { class: 'ses-prev-n' }, p.n)),
+          p.n ? h('ul', null, p.items.slice(0, MAX).map(function (i) { return h('li', null, i); }), p.n > MAX ? h('li', { class: 'muted' }, 'y ' + (p.n - MAX) + ' más…') : null)
+            : h('p', { class: 'muted small' }, 'Nada pendiente.')),
+        h('div', { class: 'ses-prev-sec' }, h('div', { class: 'ses-prev-tit' }, '💬 WhatsApp sin leer', h('span', { class: 'ses-prev-n wa' }, p.wa)),
+          p.wa ? p.waMsgs.slice(-3).reverse().map(function (m) { return h('div', { class: 'ses-prev-wa' }, h('span', { class: 'muted small' }, m.tipo + ' · ' + App.ui.fecha(m.fechaEnvio)), h('div', null, m.mensaje)); })
+            : h('p', { class: 'muted small' }, 'Ningún mensaje nuevo.')),
+        h('div', { class: 'ses-prev-acc' },
+          act ? (p.wa ? App.ui.btn('💬 Abrir Mi WhatsApp', function () { ocultarPreview(); abrirWhatsApp('mio'); }, 'btn-pri btn-sm') : null)
+            : App.ui.btn('Ir a esta sesión →', function () { ocultarPreview(); abrirSesion(x.tipo, x.id); }, 'btn-pri btn-sm')));
+      doc.body.appendChild(el);
+      previewEl = el;
+      var r = tabEl.getBoundingClientRect(), w = el.offsetWidth;
+      el.style.top = (r.bottom + 6) + 'px';
+      el.style.left = Math.max(8, Math.min(r.left, root.innerWidth - w - 8)) + 'px';
+    }, 250);
   }
 
   /** Desplegable sencillo: botón + panel que se cierra al pulsar fuera o con Escape. */
@@ -197,7 +281,7 @@
       h('button', { type: 'button', role: 'menuitem', class: 'pop-item', onclick: function () {
         cerrar();
         App.ui.confirm('Se borrarán todos los cambios y se restaurarán los datos de ejemplo. Las sesiones abiertas se mantienen. ¿Continuar?', function () {
-          App.store.reset(); App.ui.toast('Datos de la demo restaurados.'); var r = rolActual(); go(r ? HOME[r] : 'login');
+          App.store.reset(); previo = null; App.ui.toast('Datos de la demo restaurados.'); var r = rolActual(); go(r ? HOME[r] : 'login');
         }, 'Reiniciar', true);
       } }, h('span', { class: 'pop-ico', 'aria-hidden': 'true' }, '↺'), h('span', null, 'Reiniciar datos de ejemplo')),
       h('button', { type: 'button', role: 'menuitem', class: 'pop-item', onclick: function () { cerrar(); s.ui.demoBar = false; App.store.save(); render(); } },
@@ -209,17 +293,26 @@
     var h = App.ui.h, s = App.store.state, activa = clave(s.sesion);
     var pendWa = s.notificaciones.filter(function (n) { return n.estado === 'pendiente de reenvío'; }).length;
     var simOn = [s.sim.apiCaida ? 'API caída' : null, s.sim.obradorOffline ? 'Obrador offline' : null].filter(Boolean);
-    var tabs = sesiones().map(function (x) {
-      var inf = infoSesion(x), k = clave(x), act = k === activa, p = pendientes(x);
-      return h('div', { class: 'ses-tab' + (act ? ' activa' : '') },
-        h('button', { type: 'button', role: 'tab', class: 'ses-btn', 'aria-selected': String(act), title: ROL_LABEL[inf.rol] + ' · ' + inf.nombre + (p && p.n ? ' — ' + p.txt : '') + (p && p.wa ? ' — ' + p.wa + ' WhatsApp sin leer' : ''),
-          onclick: function () { if (act) { if (p && p.wa) abrirWhatsApp('mio'); } else abrirSesion(x.tipo, x.id); } },
+    var lista = sesiones().map(function (x) { return { x: x, inf: infoSesion(x), p: pendientes(x) }; });
+    var nuevas = detectarNovedades(lista, activa);
+    var tabs = lista.map(function (o) {
+      var x = o.x, inf = o.inf, p = o.p, k = clave(x), act = k === activa;
+      var resumen = ROL_LABEL[inf.rol] + ' · ' + inf.nombre + ' — ' + p.txt + (p.wa ? ', ' + p.wa + ' WhatsApp sin leer' : '');
+      var tab = h('div', { class: 'ses-tab' + (act ? ' activa' : '') + ((destello[k] || 0) > Date.now() ? ' novedad' : '') },
+        h('button', { type: 'button', role: 'tab', class: 'ses-btn', 'aria-selected': String(act), 'aria-label': resumen,
+          onclick: function () { ocultarPreview(); if (act) { if (p.wa) abrirWhatsApp('mio'); } else abrirSesion(x.tipo, x.id); },
+          onfocus: function () { mostrarPreview(tab, x, act); }, onblur: programarOcultar,
+          onkeydown: function (e) { if (e.key === 'Escape') ocultarPreview(); } },
           h('span', { class: 'ses-ico', 'aria-hidden': 'true' }, ICONO[inf.rol]),
           h('span', { class: 'ses-txt' }, h('span', { class: 'ses-nombre' }, x.tipo === 'cliente' ? inf.nombre.split(' ').slice(0, 2).join(' ') : inf.nombre), h('span', { class: 'ses-rol' }, CORTO[inf.rol])),
-          p && p.n && !act ? h('span', { class: 'ses-badge', title: p.txt, 'aria-label': p.txt }, p.n) : null,
-          p && p.wa && !act ? h('span', { class: 'ses-badge wa', title: p.wa + ' WhatsApp sin leer', 'aria-label': p.wa + ' WhatsApp sin leer' }, '💬 ' + p.wa) : null),
-        h('button', { type: 'button', class: 'ses-x', 'aria-label': 'Cerrar sesión de ' + inf.nombre, title: 'Cerrar sesión', onclick: function () { cerrarSesion(x); } }, '×'));
+          p.n && !act ? h('span', { class: 'ses-badge tareas', 'aria-hidden': 'true' }, '📋 ' + p.n) : null,
+          p.wa && !act ? h('span', { class: 'ses-badge wa', 'aria-hidden': 'true' }, '💬 ' + p.wa) : null),
+        h('button', { type: 'button', class: 'ses-x', 'aria-label': 'Cerrar sesión de ' + inf.nombre, title: 'Cerrar sesión', onclick: function () { ocultarPreview(); cerrarSesion(x); } }, '×'));
+      tab.addEventListener('mouseenter', function () { mostrarPreview(tab, x, act); });
+      tab.addEventListener('mouseleave', programarOcultar);
+      return tab;
     });
+    if (nuevas.length) setTimeout(function () { mostrarAvisos(nuevas); }, 0);
     var nueva = !s.sesion ? h('div', { class: 'ses-tab activa' }, h('span', { class: 'ses-btn', role: 'tab', 'aria-selected': 'true' },
       h('span', { class: 'ses-ico', 'aria-hidden': 'true' }, '🔑'), h('span', { class: 'ses-txt' }, h('span', { class: 'ses-nombre' }, 'Nueva sesión'), h('span', { class: 'ses-rol' }, 'sin iniciar')))) : null;
     return h('div', { class: 'demo-bar', role: 'toolbar', 'aria-label': 'Sesiones abiertas (modo demostración)' },
@@ -328,6 +421,7 @@
     if (!rol && !(rutas[path] && rutas[path].publica)) path = 'login';
     if (rol && rutas[path] && rutas[path].publica && rutas[path].soloAnonimo) path = HOME[rol];
 
+    ocultarPreview();
     app.innerHTML = '';
     var barra = s.ui.demoBar ? demoBar() : h('button', { type: 'button', class: 'demo-mini', onclick: function () { s.ui.demoBar = true; App.store.save(); render(); }, title: 'Mostrar barra de demostración' }, '▾ Sesiones (demo)');
     app.appendChild(barra);
