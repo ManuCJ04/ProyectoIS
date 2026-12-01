@@ -542,3 +542,20 @@ button.kpi:hover { box-shadow: var(--shadow); }
 .esq-tip p { margin: 0 0 6px; line-height: 1.4; }
 .esq-tip code { display: block; background: rgba(255, 255, 255, .08); color: #f4e9da; padding: 4px 6px; border-radius: 5px; font-size: .72rem; word-break: break-word; }
 .esq-tip-wa { margin-top: 6px; font-size: .75rem; color: #7ee2a8; }
+
+/* Aviso compacto de pedidos en curso (resto de pantallas del cliente) */
+.seg-aviso { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; font: inherit; cursor: pointer; margin-bottom: 18px; padding: 12px 16px; border-radius: 12px; border: 2px solid var(--accent); background: linear-gradient(90deg, #fff4dc 0%, #fffaf0 100%); color: var(--text); box-shadow: 0 4px 14px rgba(138, 79, 29, .14); transition: transform .15s, box-shadow .15s; }
+.seg-aviso:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(138, 79, 29, .2); }
+.seg-aviso-ok { border-color: #5fbf86; background: linear-gradient(90deg, #e3f6ea 0%, #f5fcf8 100%); }
+.seg-aviso-warn { border-color: #e39a3b; background: linear-gradient(90deg, #ffe9c7 0%, #fff7ea 100%); }
+.seg-aviso-ico { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--pri); display: grid; place-items: center; font-size: 1.35rem; }
+.seg-aviso-latido { position: absolute; top: 1px; right: 1px; width: 12px; height: 12px; border-radius: 50%; background: #25d366; border: 2px solid #fff; animation: seg-latido 1.6s ease-out infinite; }
+@keyframes seg-latido { 0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, .6); } 100% { box-shadow: 0 0 0 10px rgba(37, 211, 102, 0); } }
+.seg-aviso-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.seg-aviso-tit { font-size: 1.05rem; color: var(--pri); }
+.seg-aviso-ok .seg-aviso-tit { color: var(--verde); }
+.seg-aviso-det { font-size: .9rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seg-aviso-ir { flex: none; background: var(--pri); color: #fff; font-weight: 600; font-size: .88rem; padding: 8px 14px; border-radius: 8px; }
+.seg-aviso:hover .seg-aviso-ir { background: var(--pri-hover); }
+@media (max-width: 700px) { .seg-aviso-det { white-space: normal; } .seg-aviso-ir { padding: 6px 10px; font-size: .8rem; } }
+@media (prefers-reduced-motion: reduce) { .seg-aviso-latido { animation: none; } .seg-aviso { transition: none; } }

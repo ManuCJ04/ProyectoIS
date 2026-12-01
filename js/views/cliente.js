@@ -79,13 +79,37 @@
           App.model.puede(p, 'cancelarPedido') ? ui.btn('Cancelar', function () { V.cancelarPedido(p); }, 'btn-peligro-sec btn-sm') : null)));
   }
   /** Sección «Tus pedidos en curso»: pedidos activos y los entregados hoy. null si no hay ninguno. */
-  function seguimiento(c) {
+  /** Pedidos que el cliente sigue: activos y entregados hoy, el más próximo primero. */
+  function pedidosEnCurso(c) {
     var hoy = App.hoy();
-    var ps = App.GestorClientes.consultarPedidos(c.id).filter(function (p) {
+    return App.GestorClientes.consultarPedidos(c.id).filter(function (p) {
       if (p.estado === 'Cancelado') return false;
       if (p.estado === 'Entregado') { var u = p.historial[p.historial.length - 1]; return u && u.fecha.slice(0, 10) === hoy; }
       return true;
     }).sort(function (a, b) { return a.fechaEntrega < b.fechaEntrega ? -1 : 1; });
+  }
+  /** Aviso compacto y destacado para el resto de pantallas: lleva a «Mis pedidos». */
+  function resumenSeguimiento(c) {
+    var ps = pedidosEnCurso(c);
+    // destaca primero lo que más le importa al cliente: en camino, incidencias, listo… y a igualdad, la entrega más próxima
+    var PRIORIDAD = { 'En reparto': 0, 'Pendiente de reprogramar': 1, 'Listo': 2, 'En preparación': 3, 'Pendiente': 4 };
+    var activos = ps.filter(function (p) { return p.estado !== 'Entregado'; }).sort(function (a, b) {
+      return (PRIORIDAD[a.estado] - PRIORIDAD[b.estado]) || (a.fechaEntrega < b.fechaEntrega ? -1 : a.fechaEntrega > b.fechaEntrega ? 1 : 0);
+    });
+    if (!ps.length) return null;
+    var p = activos[0] || ps[0], s = situacion(p);
+    var n = activos.length;
+    var titulo = n ? n + (n === 1 ? ' pedido en curso' : ' pedidos en curso') : 'Pedido entregado hoy';
+    var ir = function () { R.go('mis-pedidos'); };
+    return h('button', { type: 'button', class: 'seg-aviso seg-aviso-' + s.tono, onclick: ir, 'aria-label': titulo + '. ' + p.codigo + ': ' + s.titulo + '. Ver seguimiento' },
+      h('span', { class: 'seg-aviso-ico', 'aria-hidden': 'true' }, '📦', n ? h('span', { class: 'seg-aviso-latido' }) : null),
+      h('span', { class: 'seg-aviso-cuerpo' },
+        h('strong', { class: 'seg-aviso-tit' }, titulo),
+        h('span', { class: 'seg-aviso-det' }, h('strong', null, p.codigo + ': ' + s.titulo.replace(' 🚚', '').replace(' ✅', '')), ' · ' + s.entrega.charAt(0).toLowerCase() + s.entrega.slice(1))),
+      h('span', { class: 'seg-aviso-ir' }, 'Ver seguimiento →'));
+  }
+  function seguimiento(c) {
+    var ps = pedidosEnCurso(c);
     if (!ps.length) return null;
     return h('section', { class: 'seg-seccion', 'aria-label': 'Tus pedidos en curso' },
       h('h2', { class: 'seg-h2' }, 'Tus pedidos en curso', h('span', { class: 'seg-n' }, ps.length)),
@@ -100,7 +124,7 @@
     var n = unidadesCarrito();
     return ui.page('Nuestros productos', ['16'],
       ui.btn('🛒 Ver carrito y pedir' + (n ? ' (' + n + ')' : ''), function () { R.go('pedido-nuevo'); }, n ? 'btn-pri' : 'btn-sec'),
-      seguimiento(App.GestorClientes.actual()),
+      resumenSeguimiento(App.GestorClientes.actual()),
       h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar por categoría' },
         [''].concat(cats).map(function (c) {
           return h('button', { type: 'button', class: 'chip' + (filtro === c ? ' activo' : ''), 'aria-pressed': String(filtro === c), onclick: function () { App.store.state.ui.filtroCat = c; App.store.save(); R.render(); } }, c || 'Todo');
@@ -129,7 +153,7 @@
   R.register('pedido-nuevo', { roles: ['Cliente'], titulo: 'Realizar pedido', grupo: 'Tienda', menu: 'Mi carrito / pedir', icono: '🛒', cus: ['10'], render: function () {
     var c = App.GestorClientes.actual();
     var cart = carrito();
-    if (!cart.length) return ui.page('Realizar pedido', ['10'], null, ui.card(null, h('p', null, 'Tu carrito está vacío.'), ui.btn('Ir al catálogo', function () { R.go('tienda'); }, 'btn-pri')));
+    if (!cart.length) return ui.page('Realizar pedido', ['10'], null, resumenSeguimiento(c), ui.card(null, h('p', null, 'Tu carrito está vacío.'), ui.btn('Ir al catálogo', function () { R.go('tienda'); }, 'btn-pri')));
     var ed = V.editorLineas(cart, { notas: true, onChange: function (ls) {
       App.store.state.ui.carritos[c.id] = ls.filter(function (l) { return l.cantidad > 0; }).map(function (l) { return { idProducto: l.idProducto, cantidad: l.cantidad }; });
       App.store.save();
@@ -165,7 +189,7 @@
           });
         }
       } });
-    return ui.page('Realizar pedido', ['10'], null, ui.card(null, f));
+    return ui.page('Realizar pedido', ['10'], null, resumenSeguimiento(c), ui.card(null, f));
   } });
 
   R.register('mis-pedidos', { roles: ['Cliente'], titulo: 'Mis pedidos', grupo: 'Pedidos', menu: 'Mis pedidos', icono: '📦', cus: ['09', '12', '13', '14'], render: function () {
@@ -189,6 +213,7 @@
   R.register('mis-datos', { roles: ['Cliente'], titulo: 'Mis datos', grupo: 'Mi cuenta', menu: 'Mis datos', icono: '👤', cus: ['08'], render: function () {
     var c = App.GestorClientes.actual();
     return ui.page('Mis datos', ['08'], null,
+      resumenSeguimiento(c),
       ui.card('Datos personales', ui.form({ fields: [
         { name: 'nombre', label: 'Nombre y apellidos', required: true, value: c.nombre },
         { name: 'dni', label: 'DNI / NIE', required: true, value: c.dni },
