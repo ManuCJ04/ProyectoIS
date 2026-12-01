@@ -431,6 +431,31 @@
       h('span', { class: 'seg-aviso-ir' }, 'Ver más →'));
   }
 
+  /** Aviso del repartidor: libre o cuántos pedidos le quedan para finalizar el reparto → lleva a «Mi ruta». */
+  function avisoRepartidor(enMiRuta) {
+    var h = App.ui.h, u = App.GestorUsuarios.actual();
+    if (!u) return null;
+    var r = App.GestorReparto.consultarRutaAsignada(u.id), tono = '', ico = '🚚', titulo, det;
+    if (!r) {
+      tono = ' seg-aviso-ok'; ico = '✅'; titulo = 'Actualmente estás libre';
+      det = 'Sin ruta asignada · ' + (u.disponible ? 'marcado como disponible' : 'marcado como no disponible');
+    } else {
+      var pend = r.puntos.filter(function (x) { return x.estado === 'pendiente'; });
+      var sig = pend[0] && App.store.byId('pedidos', pend[0].idPedido), c = sig && App.store.byId('clientes', sig.idCliente);
+      if (!pend.length) { tono = ' seg-aviso-ok'; ico = '🏁'; titulo = 'Todas las entregas resueltas'; det = 'Finaliza la ruta #' + r.id + ' para quedar libre'; }
+      else {
+        titulo = pend.length + (pend.length === 1 ? ' pedido a entregar' : ' pedidos a entregar') + ' para finalizar el reparto';
+        det = 'Ruta #' + r.id + ' · ' + r.zona + ' · ' + (r.estado === 'planificada' ? 'pendiente de iniciar (salida ' + r.horaSalida + ')'
+          : 'próxima parada: ' + pend[0].horaEstimada + ' · ' + (c ? c.nombre : sig ? sig.codigo : ''));
+      }
+    }
+    var cuerpo = [h('span', { class: 'seg-aviso-ico', 'aria-hidden': 'true' }, ico, r ? h('span', { class: 'seg-aviso-latido' }) : null),
+      h('span', { class: 'seg-aviso-cuerpo' }, h('strong', { class: 'seg-aviso-tit' }, titulo), h('span', { class: 'seg-aviso-det' }, det))];
+    if (enMiRuta) return h('div', { class: 'seg-aviso seg-aviso-fijo' + tono, role: 'status' }, cuerpo);
+    return h('button', { type: 'button', class: 'seg-aviso' + tono, onclick: function () { go('mi-ruta'); }, 'aria-label': titulo + '. Ver más' },
+      cuerpo, h('span', { class: 'seg-aviso-ir' }, 'Ver más →'));
+  }
+
   function render() {
     var h = App.ui.h, s = App.store.state;
     var app = doc.getElementById('app');
@@ -475,7 +500,7 @@
       h('button', { type: 'button', class: 'btn-icon menu-toggle', 'aria-label': 'Abrir menú', onclick: function () { doc.body.classList.toggle('menu-abierto'); } }, '☰'),
       h('a', { href: '#/' + HOME[rol], class: 'brand' }, h('span', { class: 'brand-logo', 'aria-hidden': 'true' }, '🥖'), h('span', null, h('strong', null, 'H.Nos Calvo'), h('small', null, rol === 'Cliente' ? 'Tienda online' : 'Gestión interna'))),
       h('span', { class: 'spacer' }), cuenta));
-    app.appendChild(h('div', { class: 'layout' }, menu(rol, path), h('main', { class: 'main', id: 'main' }, rol === 'Gerente' && path !== 'rutas' ? avisoReparto() : null, contenido)));
+    app.appendChild(h('div', { class: 'layout' }, menu(rol, path), h('main', { class: 'main', id: 'main' }, rol === 'Gerente' && path !== 'rutas' ? avisoReparto() : rol === 'Repartidor' ? avisoRepartidor(path === 'mi-ruta') : null, contenido)));
     doc.body.classList.remove('menu-abierto');
     doc.title = (r ? r.titulo + ' · ' : '') + 'H.Nos Calvo';
   }

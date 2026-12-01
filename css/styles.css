@@ -559,3 +559,4 @@ button.kpi:hover { box-shadow: var(--shadow); }
 .seg-aviso:hover .seg-aviso-ir { background: var(--pri-hover); }
 @media (max-width: 700px) { .seg-aviso-det { white-space: normal; } .seg-aviso-ir { padding: 6px 10px; font-size: .8rem; } }
 @media (prefers-reduced-motion: reduce) { .seg-aviso-latido { animation: none; } .seg-aviso { transition: none; } }
+.seg-aviso-fijo, .seg-aviso-fijo:hover { cursor: default; transform: none; box-shadow: 0 4px 14px rgba(138, 79, 29, .14); }
