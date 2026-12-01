@@ -35,7 +35,7 @@
           { label: 'Estado', render: function (r) { return ui.badge(r.estado); } }] }) : h('p', { class: 'muted' }, 'No hay rutas hoy.')),
         ui.card('Producción y avisos',
           ui.dl([['Producción confirmada hoy', ui.num(prod.totalPiezas, 0) + ' piezas · ' + ui.num(prod.masaTotalKg) + ' kg'], ['Notificaciones pendientes de reenvío', String(pendNot)]]),
-          h('div', { class: 'row-gap' }, ui.btn('Ver producción', function () { R.go('obrador/produccion'); }, 'btn-sec btn-sm'), ui.btn('💬 Ver WhatsApp', R.abrirWhatsApp, 'btn-sec btn-sm')))));
+          h('div', { class: 'row-gap' }, ui.btn('Ver producción', function () { R.go('obrador/produccion'); }, 'btn-sec btn-sm'), ui.btn('💬 Ver WhatsApp', function () { R.abrirWhatsApp('mio'); }, 'btn-sec btn-sm')))));
   } });
 
   function formUsuario(u) {

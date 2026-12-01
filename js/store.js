@@ -3,7 +3,7 @@
   'use strict';
   var App = root.App = root.App || {};
   var KEY = 'calvo-demo-v1';
-  var VERSION = 1;
+  var VERSION = 2;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function fmtDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -150,14 +150,17 @@
       ] });
 
     var nid = 0;
-    function noti(tipo, dest, tel, msg, estado, idPedido, fecha) {
-      s.notificaciones.push({ id: ++nid, tipo: tipo, destinatario: dest, telefonoDestino: tel, mensaje: msg, fechaEnvio: fecha || App.ahora(), estado: estado, idPedido: idPedido || null });
+    function noti(tipo, dest, tel, msg, estado, idPedido, fecha, para) {
+      s.notificaciones.push({ id: ++nid, tipo: tipo, destinatario: dest, telefonoDestino: tel, mensaje: msg, fechaEnvio: fecha || App.ahora(), estado: estado, idPedido: idPedido || null, para: para });
     }
-    noti('Confirmación', 'María López', '600111222', 'Hola María, tu pedido PED-0001 ha sido confirmado. Entrega: ' + manana + ' 09:00. ¡Gracias! — Panadería H.Nos Calvo', 'enviada', 1, ayer + 'T19:31');
-    noti('Confirmación', 'Bar El Cruce', '600333444', 'Hola, tu pedido PED-0002 ha sido registrado. Entrega: ' + manana + ' 07:30. — Panadería H.Nos Calvo', 'enviada', 2, ayer + 'T19:40');
-    noti('En reparto', 'Bar El Cruce', '600333444', 'Tu pedido PED-0007 ha salido en reparto. Llegada estimada 08:30.', 'enviada', 7, hoy + 'T08:00');
-    noti('Cliente ausente', 'Carmen Díaz', '600777888', 'Hemos intentado entregar tu pedido PED-0008 y no estabas. Te llamaremos para reprogramarlo.', 'enviada', 8, hoy + 'T08:16');
-    noti('Alerta stock', 'Gerencia', '645906494', '⚠️ Stock bajo: Levadura fresca (3 kg, mínimo 4 kg).', 'pendiente de reenvío', null, hoy + 'T06:10');
+    noti('Confirmación', 'María López', '600111222', 'Hola María, tu pedido PED-0001 ha sido confirmado. Entrega: ' + manana + ' 09:00. ¡Gracias! — Panadería H.Nos Calvo', 'enviada', 1, ayer + 'T19:31', 'cliente:1');
+    noti('Nuevo pedido', 'Gerencia', '645906494', '🆕 Nuevo pedido PED-0001 (web) de María López: 2× Pan candeal, 1× Magdalenas (docena). Total 7,45 €. Domicilio el ' + manana + ' a las 09:00.', 'enviada', 1, ayer + 'T19:31', 'gerencia');
+    noti('Confirmación', 'Bar El Cruce', '600333444', 'Hola, tu pedido PED-0002 ha sido registrado. Entrega: ' + manana + ' 07:30. — Panadería H.Nos Calvo', 'enviada', 2, ayer + 'T19:40', 'cliente:2');
+    noti('Nuevo pedido', 'Gerencia', '645906494', '🆕 Nuevo pedido PED-0002 (whatsapp) de Bar El Cruce: 20× Barra de pan, 4× Pan de pueblo. Domicilio el ' + manana + ' a las 07:30.', 'enviada', 2, ayer + 'T19:40', 'gerencia');
+    noti('En reparto', 'Bar El Cruce', '600333444', 'Tu pedido PED-0007 ha salido en reparto. Llegada estimada 08:30.', 'enviada', 7, hoy + 'T08:00', 'cliente:2');
+    noti('Cliente ausente', 'Carmen Díaz', '600777888', 'Hemos intentado entregar tu pedido PED-0008 y no estabas. Te llamaremos para reprogramarlo.', 'enviada', 8, hoy + 'T08:16', 'cliente:4');
+    noti('No entregado', 'Gerencia', '645906494', '⚠️ PED-0008 no entregado a Carmen Díaz (cliente ausente). Queda pendiente de reprogramar.', 'enviada', 8, hoy + 'T08:16', 'gerencia');
+    noti('Alerta stock', 'Gerencia', '645906494', '⚠️ Stock bajo: Levadura fresca (3 kg, mínimo 4 kg).', 'pendiente de reenvío', null, hoy + 'T06:10', 'gerencia');
 
     s.calculos.push({ id: 1, fecha: hoy + 'T00:30', idTipoMasa: 1, numeroPiezas: 200, pesoTotal: 113.64, numeroTandas: 1, temperaturaAmbiente: 22, humedadRelativa: 65,
       gramosPorIngrediente: { 'Harina de trigo': 70476, 'Agua': 40703, 'Sal': 1410, 'Levadura fresca': 1120 }, confirmado: true, sincronizado: true, avisosStock: [], idUsuario: 4 });

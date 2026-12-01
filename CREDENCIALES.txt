@@ -21,12 +21,14 @@ Barra de sesiones (arriba, modo demo)
 Cada pestaña es una sesión abierta (p. ej. un obrador y un repartidor).
 Pulsar una pestaña cambia a esa sesión; todas comparten los mismos datos.
 El número de cada pestaña es lo que tiene pendiente ese actor y cambia al
-momento cuando actúa otro (el cliente ve 💬 cuando le llega un WhatsApp).
+momento cuando actúa otro. El contador verde 💬 son los WhatsApp sin leer
+de esa persona (la gerencia recibe cada pedido nuevo, entrega e incidencia).
 «+ Abrir sesión»: con correo y contraseña, o acceso rápido sin contraseña.
 «+ Abrir sesión» → «Abrir otra ventana»: dos ventanas lado a lado, cada una
 con su propia sesión.
-«⚙ Simulación»: API de WhatsApp caída, obrador sin conexión, reiniciar los
-datos de ejemplo u ocultar la barra.
+«💬 Mi WhatsApp» (cabecera de cada usuario): los mensajes que ha recibido esa persona.
+«⚙ Simulación»: registro de envíos de la API de WhatsApp, API caída, obrador
+sin conexión, reiniciar los datos de ejemplo u ocultar la barra.
 En la pantalla de acceso, pulsar una fila de «Credenciales de prueba»
 rellena el formulario.
 

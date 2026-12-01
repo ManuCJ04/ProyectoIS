@@ -63,6 +63,19 @@
     if (!inf) { App.ui.toast('Esa cuenta no está activa.', 'error'); return; }
     s.sesion = x; registrarSesion(x); App.store.save();
     go(HOME[inf.rol]);
+    avisoWhatsApp(x);
+  }
+  /** Al entrar en una sesión con WhatsApp sin leer, aviso como en el móvil (pulsar abre su bandeja). */
+  function avisoWhatsApp(x) {
+    doc.querySelectorAll('.wa-toast').forEach(function (t) { t.remove(); });
+    var nl = App.GestorNotificaciones.noLeidas(x);
+    if (!nl.length) return;
+    var u = nl[nl.length - 1];
+    var t = App.ui.h('button', { type: 'button', class: 'wa-toast', onclick: function () { t.remove(); abrirWhatsApp('mio'); } },
+      App.ui.h('span', { class: 'wa-toast-ico', 'aria-hidden': 'true' }, '💬'),
+      App.ui.h('span', null, App.ui.h('strong', null, 'WhatsApp · ' + nl.length + ' nuevo' + (nl.length > 1 ? 's' : '')), App.ui.h('span', { class: 'wa-toast-txt' }, u.mensaje)));
+    var cont = doc.getElementById('toasts'); cont.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.remove(); }, 6000);
   }
   /** Abre la sesión del usuario por defecto de un rol (o la indicada). Lo usan el recorrido guiado y las pruebas. */
   function cambiarActor(rol, id) {
@@ -98,9 +111,8 @@
     var n = 0, txt = '';
     switch (inf.rol) {
       case 'Cliente':
-        var visto = (s.ui.waVistoPor || {})[clave(x)] || 0;
-        n = s.notificaciones.filter(function (m) { return m.id > visto && m.telefonoDestino === inf.ent.telefono; }).length;
-        return { n: n, txt: n + ' mensaje(s) de WhatsApp nuevos', wa: true };
+        n = s.pedidos.filter(function (q) { return q.idCliente === inf.ent.id && q.estado === 'Listo' && !q.entregaADomicilio; }).length;
+        txt = n + ' pedido(s) listos para recoger'; break;
       case 'PersonalMostrador':
         n = s.pedidos.filter(function (p) { return p.estado === 'Pendiente' || p.estado === 'Pendiente de reprogramar' || (p.estado === 'Listo' && !p.entregaADomicilio); }).length;
         txt = n + ' pedido(s) por preparar, reprogramar o entregar en tienda'; break;
@@ -115,7 +127,8 @@
         n = App.GestorReparto.pedidosPlanificables().length + App.GestorStock.listarStockBajo().length;
         txt = n + ' aviso(s): pedidos listos sin ruta y alertas de stock'; break;
     }
-    return { n: n, txt: txt };
+    var wa = App.GestorNotificaciones.noLeidas(x).length;
+    return { n: n, txt: txt, wa: wa };
   }
 
   /** Desplegable sencillo: botón + panel que se cierra al pulsar fuera o con Escape. */
@@ -167,6 +180,13 @@
       } }), h('span', { class: 'switch-ui', 'aria-hidden': 'true' }), h('span', null, h('strong', null, label), h('span', { class: 'pop-sub' }, desc)));
     }
     return [
+      h('div', { class: 'pop-title' }, 'API de WhatsApp'),
+      (function () {
+        var pend = s.notificaciones.filter(function (n) { return n.estado === 'pendiente de reenvío'; }).length;
+        return h('button', { type: 'button', role: 'menuitem', class: 'pop-item', onclick: function () { cerrar(); abrirWhatsApp('registro'); } },
+          h('span', { class: 'pop-ico', 'aria-hidden': 'true' }, '📋'),
+          h('span', null, 'Registro de envíos', h('span', { class: 'pop-sub' }, s.notificaciones.length + ' mensajes enviados a todos los usuarios' + (pend ? ' · ' + pend + ' pendiente(s) de reenvío' : ''))));
+      })(),
       h('div', { class: 'pop-title' }, 'Simular fallos'),
       toggle('API de WhatsApp caída', 'Los avisos quedan «pendientes de reenvío»', 'apiCaida', function (on) { App.ui.toast(on ? 'Simulando caída de la API de WhatsApp.' : 'API de WhatsApp operativa.', on ? 'warn' : 'ok'); }),
       toggle('Obrador sin conexión', 'La calculadora de masas sigue funcionando (RNF-02)', 'obradorOffline', function (on) {
@@ -187,17 +207,17 @@
 
   function demoBar() {
     var h = App.ui.h, s = App.store.state, activa = clave(s.sesion);
-    var nuevas = s.notificaciones.filter(function (n) { return n.id > (s.ui.waVistas || 0); }).length;
     var pendWa = s.notificaciones.filter(function (n) { return n.estado === 'pendiente de reenvío'; }).length;
     var simOn = [s.sim.apiCaida ? 'API caída' : null, s.sim.obradorOffline ? 'Obrador offline' : null].filter(Boolean);
     var tabs = sesiones().map(function (x) {
       var inf = infoSesion(x), k = clave(x), act = k === activa, p = pendientes(x);
       return h('div', { class: 'ses-tab' + (act ? ' activa' : '') },
-        h('button', { type: 'button', role: 'tab', class: 'ses-btn', 'aria-selected': String(act), title: ROL_LABEL[inf.rol] + ' · ' + inf.nombre + (p && p.n ? ' — ' + p.txt : ''),
-          onclick: function () { if (!act) abrirSesion(x.tipo, x.id); } },
+        h('button', { type: 'button', role: 'tab', class: 'ses-btn', 'aria-selected': String(act), title: ROL_LABEL[inf.rol] + ' · ' + inf.nombre + (p && p.n ? ' — ' + p.txt : '') + (p && p.wa ? ' — ' + p.wa + ' WhatsApp sin leer' : ''),
+          onclick: function () { if (act) { if (p && p.wa) abrirWhatsApp('mio'); } else abrirSesion(x.tipo, x.id); } },
           h('span', { class: 'ses-ico', 'aria-hidden': 'true' }, ICONO[inf.rol]),
-          h('span', { class: 'ses-txt' }, h('span', { class: 'ses-nombre' }, inf.nombre.split(' ')[0]), h('span', { class: 'ses-rol' }, CORTO[inf.rol])),
-          p && p.n && !act ? h('span', { class: 'ses-badge' + (p.wa ? ' wa' : ''), 'aria-label': p.txt }, (p.wa ? '💬 ' : '') + p.n) : null),
+          h('span', { class: 'ses-txt' }, h('span', { class: 'ses-nombre' }, x.tipo === 'cliente' ? inf.nombre.split(' ').slice(0, 2).join(' ') : inf.nombre), h('span', { class: 'ses-rol' }, CORTO[inf.rol])),
+          p && p.n && !act ? h('span', { class: 'ses-badge', title: p.txt, 'aria-label': p.txt }, p.n) : null,
+          p && p.wa && !act ? h('span', { class: 'ses-badge wa', title: p.wa + ' WhatsApp sin leer', 'aria-label': p.wa + ' WhatsApp sin leer' }, '💬 ' + p.wa) : null),
         h('button', { type: 'button', class: 'ses-x', 'aria-label': 'Cerrar sesión de ' + inf.nombre, title: 'Cerrar sesión', onclick: function () { cerrarSesion(x); } }, '×'));
     });
     var nueva = !s.sesion ? h('div', { class: 'ses-tab activa' }, h('span', { class: 'ses-btn', role: 'tab', 'aria-selected': 'true' },
@@ -207,49 +227,71 @@
       h('div', { class: 'ses-tabs', role: 'tablist', 'aria-label': 'Sesiones abiertas' }, tabs, nueva),
       desplegable([h('span', { 'aria-hidden': 'true' }, '+'), h('span', { class: 'demo-btn-txt' }, ' Abrir sesión')], { class: 'ses-mas', title: 'Abrir otra sesión' }, menuAbrirSesion),
       h('span', { class: 'demo-spacer' }),
-      h('button', { type: 'button', class: 'demo-btn wa', onclick: abrirWhatsApp, title: 'Mensajes enviados por la API de WhatsApp (simulada)' }, '💬', h('span', { class: 'demo-btn-txt' }, ' WhatsApp'),
-        nuevas ? h('span', { class: 'pill' }, nuevas) : null, pendWa ? h('span', { class: 'pill pill-warn', title: 'Pendientes de reenvío' }, '⟳' + pendWa) : null),
-      desplegable(['⚙', h('span', { class: 'demo-btn-txt' }, ' Simulación'), simOn.length ? h('span', { class: 'pill pill-rojo' }, simOn.join(' · ')) : null],
+      desplegable(['⚙', h('span', { class: 'demo-btn-txt' }, ' Simulación'), simOn.length ? h('span', { class: 'pill pill-rojo' }, simOn.join(' · ')) : null,
+          pendWa ? h('span', { class: 'pill pill-warn', title: pendWa + ' WhatsApp pendientes de reenvío' }, '⟳ ' + pendWa) : null],
         { class: 'demo-btn', title: 'Simular fallos, reiniciar datos u ocultar la barra' }, menuSimulacion, true));
   }
 
-  /* ───── Panel WhatsApp simulado ───── */
-  function abrirWhatsApp() {
-    var h = App.ui.h, s = App.store.state;
-    var filtro = { q: '' };
+  /* ───── Panel WhatsApp simulado ─────
+     «Mi WhatsApp»: la bandeja de la sesión activa (lo que le llega a esa persona).
+     «Registro de la API»: todos los mensajes enviados, con su estado y reenvío. */
+  function abrirWhatsApp(vista) {
+    var h = App.ui.h, s = App.store.state, N = App.GestorNotificaciones;
+    var ses = s.sesion && infoSesion(s.sesion) ? s.sesion : null;
+    vista = vista === 'registro' || !ses ? 'registro' : 'mio';
+    var noLeidas = ses ? N.noLeidas(ses).map(function (n) { return n.id; }) : [];
     var cerrarPanel;
-    function lista() {
-      var ns = s.notificaciones.slice().reverse().filter(function (n) { return !filtro.q || n.destinatario === filtro.q; });
-      return ns.length ? ns.map(function (n) {
-        return h('div', { class: 'wa-msg' + (n.estado !== 'enviada' ? ' wa-pend' : '') },
-          h('div', { class: 'wa-meta' }, h('strong', null, n.destinatario), ' · ', n.telefonoDestino, ' · ', h('span', { class: 'wa-tipo' }, n.tipo)),
-          h('div', { class: 'wa-text' }, n.mensaje),
-          h('div', { class: 'wa-foot' }, App.ui.fecha(n.fechaEnvio), ' ', n.estado === 'enviada' ? h('span', { class: 'wa-check', title: 'Enviada' }, '✓✓') : App.ui.badge(n.estado)));
-      }) : h('p', { class: 'muted' }, 'No hay mensajes.');
+    var filtro = { q: '' };
+
+    function burbuja(n, entrante) {
+      return h('div', { class: 'wa-msg' + (entrante ? ' entrante' : '') + (n.estado !== 'enviada' ? ' wa-pend' : '') + (noLeidas.indexOf(n.id) >= 0 ? ' nuevo' : '') },
+        h('div', { class: 'wa-meta' }, entrante ? null : [h('strong', null, n.destinatario), ' · ', n.telefonoDestino, ' · '], h('span', { class: 'wa-tipo' }, n.tipo),
+          noLeidas.indexOf(n.id) >= 0 ? h('span', { class: 'wa-nuevo' }, 'nuevo') : null),
+        h('div', { class: 'wa-text' }, n.mensaje),
+        h('div', { class: 'wa-foot' }, App.ui.fecha(n.fechaEnvio), ' ', n.estado === 'enviada' ? h('span', { class: 'wa-check', title: 'Enviada' }, '✓✓') : App.ui.badge(n.estado)));
     }
-    var cont = h('div', { class: 'wa-list' }, lista());
-    var dests = [];
-    s.notificaciones.forEach(function (n) { if (dests.indexOf(n.destinatario) < 0) dests.push(n.destinatario); });
-    var pend = s.notificaciones.filter(function (n) { return n.estado !== 'enviada'; }).length;
-    var panel = h('aside', { class: 'wa-panel', role: 'dialog', 'aria-label': 'Mensajes de WhatsApp' },
+    var cuerpo;
+    if (vista === 'mio') {
+      var inf = infoSesion(ses), bandeja = N.bandeja(ses);
+      cuerpo = h('div', { class: 'wa-list wa-chat' },
+        h('div', { class: 'wa-chat-info' }, '🔒 Mensajes de «Panadería H.Nos Calvo» recibidos en el WhatsApp de ' + (inf.rol === 'Gerente' ? inf.nombre + ' (grupo Gerencia)' : inf.nombre) + '.'),
+        bandeja.length ? bandeja.map(function (n) { return burbuja(n, true); }) : h('p', { class: 'muted wa-vacio' }, 'Todavía no ha recibido ningún mensaje.'));
+      N.marcarLeidas(ses);
+    } else {
+      var lista = function () {
+        var ns = s.notificaciones.slice().reverse().filter(function (n) { return !filtro.q || n.destinatario === filtro.q; });
+        return ns.length ? ns.map(function (n) { return burbuja(n, false); }) : [h('p', { class: 'muted' }, 'No hay mensajes.')];
+      };
+      var dests = [];
+      s.notificaciones.forEach(function (n) { if (dests.indexOf(n.destinatario) < 0) dests.push(n.destinatario); });
+      var pend = s.notificaciones.filter(function (n) { return n.estado !== 'enviada'; }).length;
+      var cont = h('div', { class: 'wa-list' }, lista());
+      cuerpo = h('div', { class: 'wa-registro' },
+        h('div', { class: 'wa-tools' },
+          h('select', { 'aria-label': 'Filtrar por destinatario', onchange: function (e) { filtro.q = e.target.value; cont.innerHTML = ''; lista().forEach(function (x) { cont.appendChild(x); }); } },
+            h('option', { value: '' }, 'Todos los destinatarios'), dests.map(function (d) { return h('option', { value: d }, d); })),
+          pend ? App.ui.btn('⟳ Reenviar pendientes (' + pend + ')', function () {
+            var n = N.reenviarPendientes();
+            App.ui.toast(n ? n + ' notificación(es) reenviadas.' : 'La API sigue sin responder: no se ha podido reenviar.', n ? 'ok' : 'error');
+            cerrarPanel(); render(); abrirWhatsApp('registro');
+          }, 'btn-sm btn-pri') : null),
+        cont);
+      s.ui.waVistas = s.notificaciones.reduce(function (m, n) { return Math.max(m, n.id); }, 0);
+      App.store.save();
+    }
+    var infoMio = vista === 'mio' ? infoSesion(ses) : null;
+    var titulo = infoMio ? 'WhatsApp de ' + infoMio.nombre : 'Registro de la API de WhatsApp';
+    var subtitulo = infoMio ? (infoMio.rol === 'Gerente' ? 'Grupo «Gerencia» · ' : '') + (infoMio.ent.telefono || '') : 'Todos los mensajes enviados (simulado)';
+    var panel = h('aside', { class: 'wa-panel', role: 'dialog', 'aria-label': 'WhatsApp' },
       h('div', { class: 'wa-head' },
-        h('div', null, h('strong', null, '💬 API WhatsApp (simulada)'), h('div', { class: 'small' }, s.sim.apiCaida ? '🔴 Sin conexión con la API' : '🟢 Conectada')),
+        h('div', null, h('strong', null, (infoMio ? '💬 ' : '📋 ') + titulo), h('div', { class: 'small' }, subtitulo + (infoMio ? '' : ' · ' + (s.sim.apiCaida ? '🔴 API sin conexión' : '🟢 API conectada')))),
         App.ui.btn('✕', function () { cerrarPanel(); }, 'btn-icon', { 'aria-label': 'Cerrar' })),
-      h('div', { class: 'wa-tools' },
-        h('select', { 'aria-label': 'Filtrar por destinatario', onchange: function (e) { filtro.q = e.target.value; cont.innerHTML = ''; [].concat(lista()).forEach(function (x) { cont.appendChild(x); }); } },
-          h('option', { value: '' }, 'Todos los destinatarios'), dests.map(function (d) { return h('option', { value: d }, d); })),
-        pend ? App.ui.btn('⟳ Reenviar pendientes (' + pend + ')', function () {
-          var n = App.GestorNotificaciones.reenviarPendientes();
-          App.ui.toast(n ? n + ' notificación(es) reenviadas.' : 'La API sigue sin responder: no se ha podido reenviar.', n ? 'ok' : 'error');
-          cerrarPanel(); render(); abrirWhatsApp();
-        }, 'btn-sm btn-pri') : null),
-      cont);
+      cuerpo);
     var ov = h('div', { class: 'wa-overlay', onmousedown: function (e) { if (e.target === ov) cerrarPanel(); } }, panel);
     cerrarPanel = function () { ov.remove(); };
     doc.body.appendChild(ov);
-    s.ui.waVistas = s.notificaciones.reduce(function (m, n) { return Math.max(m, n.id); }, 0);
-    App.store.save();
-    var bar = doc.querySelector('.demo-bar'); if (bar) bar.replaceWith(demoBar());
+    if (vista === 'mio') { var l = panel.querySelector('.wa-chat'); l.scrollTop = l.scrollHeight; }
+    render();
   }
 
   /* ───── Layout ───── */
@@ -280,7 +322,6 @@
     if (s.sesion && !rol) { s.sesion = null; App.store.save(); }
     if (s.sesion) {
       registrarSesion(s.sesion);
-      if (rol === 'Cliente') { s.ui.waVistoPor = s.ui.waVistoPor || {}; s.ui.waVistoPor[clave(s.sesion)] = s.notificaciones.reduce(function (m, n) { return Math.max(m, n.id); }, 0); }
     }
     var path = cur.path;
     if (!path) path = rol ? HOME[rol] : 'login';
@@ -306,7 +347,11 @@
 
     if (!rol) { app.appendChild(h('main', { class: 'publico', id: 'main' }, contenido)); doc.title = (r ? r.titulo + ' · ' : '') + 'Panadería H.Nos Calvo'; return; }
 
+    var sinLeer = App.GestorNotificaciones.noLeidas(s.sesion).length;
     var cuenta = h('div', { class: 'user-box' },
+      h('button', { type: 'button', class: 'btn btn-sec btn-sm mi-wa' + (sinLeer ? ' con-nuevos' : ''), onclick: function () { abrirWhatsApp('mio'); },
+        title: 'Mensajes recibidos en el WhatsApp de ' + nombreActual(), 'aria-label': 'Mi WhatsApp' + (sinLeer ? ', ' + sinLeer + ' sin leer' : '') },
+        '💬', h('span', { class: 'mi-wa-txt' }, ' Mi WhatsApp'), sinLeer ? h('span', { class: 'pill' }, sinLeer) : null),
       h('div', { class: 'user-info' }, h('strong', null, nombreActual()), h('span', { class: 'user-rol' }, ROL_LABEL[rol])),
       App.ui.btn('Cerrar sesión', function () { cerrarSesion(s.sesion); }, 'btn-sec btn-sm'));
     app.appendChild(h('header', { class: 'topbar' },

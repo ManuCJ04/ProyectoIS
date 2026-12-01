@@ -75,7 +75,7 @@
       h('p', null, 'Te enviaremos un enlace por WhatsApp al teléfono asociado a tu cuenta.'),
       ui.form({ fields: [{ name: 'correo', label: 'Correo electrónico', type: 'email', required: true, full: true }],
         submitLabel: 'Enviar enlace', onCancel: function () { R.go('login'); },
-        onSubmit: function (v, api) { ui.run(function () { App.Acceso.recuperarContrasena(v.correo); R.go('login'); }, 'Enlace enviado por WhatsApp (ver panel 💬).', api); } })));
+        onSubmit: function (v, api) { ui.run(function () { App.Acceso.recuperarContrasena(v.correo); R.go('login'); }, 'Enlace enviado por WhatsApp al teléfono de tu cuenta.', api); } })));
   } });
 
   R.register('perfil', { roles: ['Gerente', 'PersonalMostrador', 'OperarioObrador', 'Repartidor'], titulo: 'Mi perfil', grupo: 'Mi cuenta', menu: 'Mi perfil y contraseña', icono: '👤', cus: ['03'], render: function () {

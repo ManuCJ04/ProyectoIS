@@ -78,7 +78,7 @@
           App.store.state.ui.carritos[c.id] = []; App.store.save();
           R.go('mis-pedidos');
           ui.modal('¡Pedido confirmado!', function (cerrar) {
-            var nt = App.store.state.notificaciones[App.store.state.notificaciones.length - 1];
+            var nt = App.store.state.notificaciones.filter(function (x) { return x.idPedido === p.id && x.para === 'cliente:' + p.idCliente; }).pop();
             return h('div', { class: 'ok-box' }, h('div', { class: 'ok-ico', 'aria-hidden': 'true' }, '✅'),
               h('p', null, 'Tu pedido ', h('strong', null, p.codigo), ' ha quedado registrado en estado ', ui.badge('Pendiente'), '.'),
               h('p', null, 'Total: ', h('strong', null, ui.money(p.total))),

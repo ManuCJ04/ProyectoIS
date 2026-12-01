@@ -40,7 +40,7 @@
 
   var PASOS = [
     { rol: 'Cliente', ruta: 'tienda', t: 'Cliente: añade productos al carrito y confirma un pedido a domicilio.', cu: '16 · 10' },
-    { rol: null, wa: true, t: 'Abre el panel 💬 WhatsApp: verás la confirmación enviada al cliente.', cu: '10' },
+    { rol: null, wa: true, t: 'Cliente: pulsa «💬 Mi WhatsApp» (arriba a la derecha) para ver su confirmación. La pestaña del gerente mostrará 💬 con el aviso del pedido nuevo.', cu: '10' },
     { rol: 'PersonalMostrador', ruta: 'preparacion', t: 'Mostrador: en «Preparar pedidos» inicia la preparación del nuevo pedido (se descuenta el stock).', cu: '15' },
     { rol: 'OperarioObrador', ruta: 'obrador/calculadora', t: 'Obrador: calcula la masa necesaria y confirma la producción. Después, en «Preparar pedidos», marca el pedido como listo.', cu: '28 · 15' },
     { rol: 'Gerente', ruta: 'rutas', t: 'Gerente: planifica una ruta con el pedido y asígnala a Luis Gómez (repartidor disponible).', cu: '24' },
@@ -69,9 +69,9 @@
         h('p', null, 'Prototipo de la interfaz del sistema de gestión de Panadería Bollería H.Nos Calvo S.L. (Entrega 10). Funciona sin instalar nada: los datos se guardan en este navegador.'),
         h('ul', null,
           h('li', null, h('strong', null, 'Barra de sesiones'), ': cada pestaña es una sesión abierta (por ejemplo, un obrador y un repartidor). Pulsa una pestaña para cambiar a esa sesión; todas trabajan sobre los mismos datos. «+ Abrir sesión» abre otra, con correo y contraseña o con acceso rápido.'),
-          h('li', null, h('strong', null, 'Contador de cada pestaña'), ': indica lo que tiene pendiente ese actor (pedidos por preparar, paradas de la ruta, mensajes de WhatsApp del cliente…). Se actualiza al momento cuando actúa otra sesión, así se ve la interacción entre actores.'),
+          h('li', null, h('strong', null, 'Contador de cada pestaña'), ': indica lo que tiene pendiente ese actor (pedidos por preparar, paradas de la ruta…) y, en verde, los WhatsApp sin leer de esa persona: el cliente recibe confirmaciones y avisos de entrega, y la gerencia cada pedido nuevo, entrega, incidencia y alerta de stock. Se actualiza al momento cuando actúa otra sesión, así se ve la interacción entre actores.'),
           h('li', null, h('strong', null, 'Dos sesiones a la vez'), ': «+ Abrir sesión» → «Abrir otra ventana». Coloca las dos ventanas lado a lado: cada una mantiene su propia sesión y los cambios aparecen en la otra al instante.'),
-          h('li', null, h('strong', null, '💬 WhatsApp'), ': panel con los mensajes que enviaría la API de WhatsApp (confirmaciones, en reparto, entregas, alertas de stock).'),
+          h('li', null, h('strong', null, '💬 Mi WhatsApp'), ': cada usuario tiene su propio WhatsApp en la cabecera, junto a su nombre, con los mensajes que le ha enviado la API (el cliente: confirmaciones y entregas; la gerencia: pedidos nuevos, entregas, incidencias y alertas de stock). El registro completo de envíos está en ⚙ Simulación.'),
           h('li', null, h('strong', null, '⚙ Simulación'), ': «API de WhatsApp caída» (las operaciones se guardan y los avisos quedan «pendientes de reenvío») y «Obrador sin conexión» (la calculadora sigue funcionando, RNF-02). También permite reiniciar los datos de ejemplo y ocultar la barra.'),
           h('li', null, 'Cada pantalla indica los casos de uso que cubre (', ui.cu('10'), '). Cada rol solo ve en su menú los casos de uso que tiene autorizados. Si entra en otra ruta escribiendo la URL, ve «Acceso no autorizado».'))),
       ui.card('Recorrido guiado: del pedido online a la entrega',
@@ -79,7 +79,7 @@
         h('ol', { class: 'recorrido' }, PASOS.map(function (p, i) {
           return h('li', null, h('span', null, p.t, h('span', { class: 'muted small' }, ' · CU-' + p.cu)),
             ui.btn(p.wa ? 'Abrir WhatsApp' : 'Ir', function () {
-              if (p.wa) { R.abrirWhatsApp(); return; }
+              if (p.wa) { R.abrirWhatsApp('mio'); return; }
               R.cambiarActor(p.rol, p.rep);
               setTimeout(function () { R.go(p.ruta); }, 0);
             }, 'btn-sec btn-sm'));

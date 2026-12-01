@@ -380,3 +380,26 @@ button.kpi:hover { box-shadow: var(--shadow); }
   .ses-rol { display: none; }
   .demo-bar { position: static; }
 }
+
+/* ───── WhatsApp: bandeja por sesión y aviso ───── */
+.wa-tabs { display: flex; background: #075e54; padding: 0 8px; gap: 2px; }
+.wa-tab { flex: 1; background: none; border: 0; border-bottom: 3px solid transparent; color: rgba(255, 255, 255, .75); font: inherit; font-size: .85rem; font-weight: 600; padding: 8px 6px; cursor: pointer; display: inline-flex; justify-content: center; gap: 6px; align-items: center; }
+.wa-tab.activo { color: #fff; border-bottom-color: #25d366; }
+.wa-registro { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.wa-registro .wa-list { flex: 1; }
+.wa-chat { flex: 1; }
+.wa-chat-info { align-self: center; background: #fdf5c4; color: #5b5233; font-size: .75rem; text-align: center; border-radius: 6px; padding: 5px 10px; max-width: 90%; }
+.wa-msg.entrante { background: #fff; border-radius: 8px 8px 8px 2px; align-self: flex-start; }
+.wa-msg.nuevo { box-shadow: 0 0 0 2px #25d366; }
+.wa-nuevo { background: #25d366; color: #06300f; font-size: .65rem; font-weight: 700; border-radius: 999px; padding: 0 6px; margin-left: 6px; text-transform: uppercase; }
+.wa-vacio { align-self: center; }
+.wa-toast { display: flex; gap: 10px; align-items: flex-start; text-align: left; background: #fff; color: var(--text); border: 0; border-left: 4px solid #25d366; border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 28px rgba(0, 0, 0, .22); font: inherit; font-size: .88rem; cursor: pointer; animation: tin .2s ease-out; width: 100%; }
+.wa-toast:hover { background: #f3fbf5; }
+.wa-toast-ico { font-size: 1.4rem; }
+.wa-toast-txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: .82rem; margin-top: 2px; }
+.wa-toast strong { display: block; }
+
+/* Botón «Mi WhatsApp» en la cabecera de cada usuario */
+.mi-wa { gap: 6px; }
+.mi-wa.con-nuevos { border-color: #25d366; box-shadow: 0 0 0 2px rgba(37, 211, 102, .2); }
+@media (max-width: 900px) { .mi-wa-txt { display: none; } }

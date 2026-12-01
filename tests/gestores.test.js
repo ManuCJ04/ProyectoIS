@@ -9,8 +9,9 @@ test('CU-10: pedido online válido → Pendiente, código y confirmación WhatsA
   assert.strictEqual(p.estado, 'Pendiente');
   assert.match(p.codigo, /^PED-\d{4}$/);
   assert.strictEqual(p.total, 2.5);
-  assert.strictEqual(s.notificaciones.length, n0 + 1);
-  assert.strictEqual(s.notificaciones[s.notificaciones.length - 1].estado, 'enviada');
+  const alCliente = s.notificaciones.slice(n0).filter(n => n.para === 'cliente:1');
+  assert.strictEqual(alCliente.length, 1);
+  assert.strictEqual(alCliente[0].estado, 'enviada');
 });
 
 test('CU-10: stock insuficiente y datos inválidos no crean pedido', () => {
@@ -171,4 +172,43 @@ test('Dominio del personal: obligatorio en altas de empleados y prohibido para c
   const u = App.GestorUsuarios.añadirUsuario(Object.assign({}, base, { email: 'xx1@hnoscalvo.es' }));
   assert.strictEqual(App.Acceso.iniciarSesion('xx1@hnoscalvo.es', 'temp123').id, u.id);
   lanza(() => App.GestorClientes.añadirCliente({ nombre: 'P', dni: '12345678Z', telefono: '600000001', correo: 'p@hnoscalvo.es', contrasena: 'abcdef' }, true), /personal/i);
+});
+
+test('WhatsApp a gerencia: pedido nuevo, entrega, ausencia, cancelación y fin de ruta', () => {
+  const App = app(); const s = App.store.state;
+  const G = () => s.notificaciones.filter(n => n.para === 'gerencia');
+  const g0 = G().length;
+  const p = App.GestorPedidos.realizarPedidoOnline(1, [{ idProducto: 1, cantidad: 2 }], entrega(App));
+  const nuevo = G()[G().length - 1];
+  assert.strictEqual(G().length, g0 + 1);
+  assert.match(nuevo.mensaje, new RegExp(p.codigo));
+  assert.match(nuevo.mensaje, /María López/);
+  const conf = s.notificaciones.filter(n => n.idPedido === p.id && n.para === 'cliente:1');
+  assert.strictEqual(conf.length, 1, 'el cliente recibe su confirmación');
+  App.GestorPedidos.registrarPedidoManual(2, [{ idProducto: 3, cantidad: 1 }], entrega(App), 'Teléfono', 3);
+  assert.strictEqual(G().length, g0 + 2);
+  App.GestorReparto.marcarPedidoEntregado(7, 'Efectivo');
+  assert.match(G()[G().length - 1].mensaje, /PED-0007.*entregado/i);
+  App.GestorPedidos.entregarEnTienda('PED-0006', 'Tarjeta');
+  assert.match(G()[G().length - 1].mensaje, /PED-0006/);
+  App.GestorReparto.finalizarRuta(1);
+  assert.match(G()[G().length - 1].mensaje, /Ruta #1 finalizada/);
+  App.GestorPedidos.cancelarPedido(p.codigo);
+  assert.match(G()[G().length - 1].mensaje, /cancelado/i);
+});
+
+test('Bandeja de WhatsApp por sesión y no leídos', () => {
+  const App = app(); const N = App.GestorNotificaciones;
+  const ger = { tipo: 'personal', id: 2 }, cli = { tipo: 'cliente', id: 1 }, mos = { tipo: 'personal', id: 3 };
+  assert.ok(N.bandeja(ger).every(n => n.para === 'gerencia'));
+  assert.ok(N.bandeja(ger).length >= 1);
+  assert.ok(N.bandeja(cli).every(n => n.para === 'cliente:1'));
+  assert.strictEqual(N.bandeja(mos).length, 0);
+  N.marcarLeidas(ger);
+  assert.strictEqual(N.noLeidas(ger).length, 0);
+  App.GestorPedidos.realizarPedidoOnline(1, [{ idProducto: 1, cantidad: 1 }], entrega(App));
+  assert.strictEqual(N.noLeidas(ger).length, 1);
+  assert.strictEqual(N.noLeidas({ tipo: 'personal', id: 1 }).length >= 1, true, 'cada gerente tiene sus propios no leídos');
+  App.GestorUsuarios.recuperarContrasena('ana@hnoscalvo.es');
+  assert.strictEqual(N.bandeja(mos).length, 1);
 });

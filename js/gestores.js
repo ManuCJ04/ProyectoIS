@@ -9,6 +9,7 @@
   var byId = function (c, id) { return App.store.byId(c, id); };
   var r2 = function (x) { return Math.round(x * 100) / 100; };
   var txt = function (v) { return String(v == null ? '' : v).trim(); };
+  var fechaCorta = function (f) { var d = String(f).slice(0, 10).split('-'); return d[2] + '/' + d[1] + ' a las ' + String(f).slice(11, 16); };
   var ROLES = ['Gerente', 'PersonalMostrador', 'Repartidor', 'OperarioObrador'];
   var DOMINIO = 'hnoscalvo.es';
 
@@ -32,7 +33,7 @@
       if (this.esPersonal(correo)) return GestorUsuarios.recuperarContrasena(correo);
       var c = S().clientes.filter(function (x) { return x.activo && x.correo.toLowerCase() === txt(correo).toLowerCase(); })[0];
       if (!c) err('No hay ninguna cuenta activa con ese correo.', { correo: 'Correo no encontrado.' });
-      GestorNotificaciones.notificar('Recuperar contraseña', c.nombre, c.telefono, '🔑 Enlace para restablecer tu contraseña: https://hnoscalvo.es/reset/' + Math.random().toString(36).slice(2, 8), null);
+      GestorNotificaciones.notificar('Recuperar contraseña', c.nombre, c.telefono, '🔑 Enlace para restablecer tu contraseña: https://hnoscalvo.es/reset/' + Math.random().toString(36).slice(2, 8), null, 'cliente:' + c.id);
       save();
       return true;
     }
@@ -44,48 +45,78 @@
     enviarMensaje: function (telefono, mensaje) { return this.comprobarConexion() && !!telefono && !!mensaje; }
   };
 
-  /* ───────────── GestorNotificaciones ───────────── */
+  /* ───────────── GestorNotificaciones ─────────────
+     Cada Notificacion tiene un destino («para»): 'cliente:<id>', 'personal:<id>' o 'gerencia'
+     (los mensajes a gerencia llegan a todos los gerentes activos). */
   var GestorNotificaciones = {
-    notificar: function (tipo, destinatario, telefono, mensaje, idPedido) {
+    notificar: function (tipo, destinatario, telefono, mensaje, idPedido, para) {
       var n = { id: App.store.nextId('notificaciones'), tipo: tipo, destinatario: destinatario, telefonoDestino: telefono,
-        mensaje: mensaje, fechaEnvio: App.ahora(), estado: 'pendiente de reenvío', idPedido: idPedido || null };
+        mensaje: mensaje, fechaEnvio: App.ahora(), estado: 'pendiente de reenvío', idPedido: idPedido || null, para: para || null };
       if (ApiWhatsApp.enviarMensaje(telefono, mensaje)) n.estado = 'enviada';
       S().notificaciones.push(n);
       return n.estado === 'enviada';
     },
     _cliente: function (p) { return byId('clientes', p.idCliente) || { nombre: 'Cliente', telefono: p.telefono }; },
+    _alCliente: function (p, tipo, mensaje) {
+      var c = this._cliente(p);
+      return this.notificar(tipo, c.nombre, p.telefono, mensaje, p.id, 'cliente:' + p.idCliente);
+    },
+    /** Aviso al grupo de gerencia (lo reciben todos los gerentes activos). */
+    notificarGerencia: function (tipo, mensaje, idPedido) {
+      var gs = S().usuarios.filter(function (u) { return u.rol === 'Gerente' && u.activo; });
+      return this.notificar(tipo, 'Gerencia', gs.length ? gs[0].telefono : '645906494', mensaje, idPedido, 'gerencia');
+    },
+    _resumen: function (p) {
+      return p.lineas.map(function (l) { var pr = byId('productos', l.idProducto); return l.cantidad + '× ' + (pr ? pr.nombre : '?'); }).join(', ');
+    },
     enviarConfirmacionPedido: function (codigo) {
       var p = GestorPedidos._get(codigo), c = this._cliente(p);
-      var f = p.fechaEntrega.replace('T', ' a las ');
-      return this.notificar('Confirmación', c.nombre, p.telefono,
+      var f = fechaCorta(p.fechaEntrega);
+      return this._alCliente(p, 'Confirmación',
         'Hola ' + c.nombre.split(' ')[0] + ', tu pedido ' + p.codigo + ' ha sido confirmado (' + App.ui_money(p.total) + '). ' +
-        (p.entregaADomicilio ? 'Entrega a domicilio el ' : 'Recogida en tienda el ') + f + '. — Panadería H.Nos Calvo', p.id);
+        (p.entregaADomicilio ? 'Entrega a domicilio el ' : 'Recogida en tienda el ') + f + '. — Panadería H.Nos Calvo');
+    },
+    notificarNuevoPedido: function (p) {
+      var c = this._cliente(p), canal = p.tipo === 'online' ? 'web' : (p.canalOrigen || 'mostrador').toLowerCase();
+      return this.notificarGerencia('Nuevo pedido', '🆕 Nuevo pedido ' + p.codigo + ' (' + canal + ') de ' + c.nombre + ': ' + this._resumen(p) +
+        '. Total ' + App.ui_money(p.total) + '. ' + (p.entregaADomicilio ? 'Domicilio' : 'Recogida') + ' el ' + fechaCorta(p.fechaEntrega) + '.', p.id);
     },
     notificarEnReparto: function (p) {
-      var c = this._cliente(p);
-      return this.notificar('En reparto', c.nombre, p.telefono, '🚚 Tu pedido ' + p.codigo + ' ha salido en reparto. ¡Llegamos en breve!', p.id);
+      return this._alCliente(p, 'En reparto', '🚚 Tu pedido ' + p.codigo + ' ha salido en reparto. ¡Llegamos en breve!');
     },
     notificarEntrega: function (idPedido) {
       var p = GestorPedidos._get(idPedido), c = this._cliente(p);
-      return this.notificar('Entregado', c.nombre, p.telefono, '✅ Tu pedido ' + p.codigo + ' ha sido entregado. ¡Gracias por confiar en H.Nos Calvo!', p.id);
+      var r = p.idRuta ? byId('rutas', p.idRuta) : null, rep = r ? byId('usuarios', r.idRepartidor) : null;
+      var ok = this._alCliente(p, 'Entregado', '✅ Tu pedido ' + p.codigo + ' ha sido entregado. ¡Gracias por confiar en H.Nos Calvo!');
+      this.notificarGerencia('Entrega', '✅ ' + p.codigo + ' entregado' + (rep ? ' por ' + rep.nombre : '') + ' a ' + c.nombre + ' (' + (p.cobro || 'sin cobro') + ', ' + App.ui_money(p.total) + ').', p.id);
+      return ok;
     },
-    notificarAusencia: function (p) {
+    notificarEntregaEnTienda: function (p) {
       var c = this._cliente(p);
-      return this.notificar('Cliente ausente', c.nombre, p.telefono, 'Hemos intentado entregar tu pedido ' + p.codigo + ' y no ha sido posible. Te contactaremos para reprogramarlo.', p.id);
+      this._alCliente(p, 'Entregado', '✅ Has recogido tu pedido ' + p.codigo + '. ¡Gracias por confiar en H.Nos Calvo!');
+      return this.notificarGerencia('Entrega', '🏪 ' + p.codigo + ' recogido en tienda por ' + c.nombre + ' (' + p.cobro + ', ' + App.ui_money(p.total) + ').', p.id);
+    },
+    notificarAusencia: function (p, motivo) {
+      var c = this._cliente(p);
+      this._alCliente(p, 'Cliente ausente', 'Hemos intentado entregar tu pedido ' + p.codigo + ' y no ha sido posible. Te contactaremos para reprogramarlo.');
+      return this.notificarGerencia('No entregado', '⚠️ ' + p.codigo + ' no entregado a ' + c.nombre + ' (' + (motivo || 'cliente ausente') + '). Queda pendiente de reprogramar.', p.id);
     },
     notificarListoRecogida: function (p) {
-      var c = this._cliente(p);
-      return this.notificar('Listo para recoger', c.nombre, p.telefono, '🥖 Tu pedido ' + p.codigo + ' ya está listo para recoger en tienda (C/ Salao, 3).', p.id);
+      return this._alCliente(p, 'Listo para recoger', '🥖 Tu pedido ' + p.codigo + ' ya está listo para recoger en tienda (C/ Salao, 3).');
     },
     notificarCancelacion: function (p) {
       var c = this._cliente(p);
-      return this.notificar('Cancelación', c.nombre, p.telefono, 'Tu pedido ' + p.codigo + ' ha sido cancelado.', p.id);
+      this._alCliente(p, 'Cancelación', 'Tu pedido ' + p.codigo + ' ha sido cancelado.');
+      return this.notificarGerencia('Cancelación', '❌ Pedido ' + p.codigo + ' de ' + c.nombre + ' cancelado (' + App.ui_money(p.total) + ').', p.id);
+    },
+    notificarFinRuta: function (r) {
+      var rep = byId('usuarios', r.idRepartidor);
+      var e = r.puntos.filter(function (x) { return x.estado === 'entregado'; }).length;
+      return this.notificarGerencia('Fin de ruta', '🏁 Ruta #' + r.id + ' finalizada por ' + (rep ? rep.nombre : '?') + ': ' + e + '/' + r.puntos.length + ' entregados.', null);
     },
     enviarAlertaStock: function (idLinea) {
       var l = byId('lineasStock', idLinea);
-      var ger = S().usuarios.filter(function (u) { return u.rol === 'Gerente' && u.activo; })[0];
-      return this.notificar('Alerta stock', 'Gerencia', ger ? ger.telefono : '645906494',
-        '⚠️ Stock bajo: ' + GestorStock.nombreArticulo(l) + ' (' + l.cantidad + ' ' + l.unidad + ', mínimo ' + l.stockMinimo + ' ' + l.unidad + ').', null);
+      return this.notificarGerencia('Alerta stock', '⚠️ Stock bajo: ' + GestorStock.nombreArticulo(l) + ' (' + l.cantidad + ' ' + l.unidad + ', mínimo ' + l.stockMinimo + ' ' + l.unidad + ').', null);
     },
     reenviarPendientes: function () {
       var n = 0;
@@ -94,6 +125,24 @@
       });
       save();
       return n;
+    },
+    /** Mensajes que recibe una sesión {tipo,id} en su WhatsApp. */
+    bandeja: function (ses) {
+      if (!ses) return [];
+      var ger = false;
+      if (ses.tipo === 'personal') { var u = byId('usuarios', ses.id); ger = !!u && u.rol === 'Gerente'; }
+      var mia = ses.tipo + ':' + ses.id;
+      return S().notificaciones.filter(function (n) { return n.para === mia || (ger && n.para === 'gerencia'); });
+    },
+    _clave: function (ses) { return ses.tipo + ':' + ses.id; },
+    noLeidas: function (ses) {
+      var visto = ((S().ui.waVistoPor || {})[this._clave(ses)]) || 0;
+      return this.bandeja(ses).filter(function (n) { return n.id > visto; });
+    },
+    marcarLeidas: function (ses) {
+      var ui = S().ui; ui.waVistoPor = ui.waVistoPor || {};
+      ui.waVistoPor[this._clave(ses)] = S().notificaciones.reduce(function (m, n) { return Math.max(m, n.id); }, 0);
+      save();
     }
   };
 
@@ -114,7 +163,7 @@
       var id = txt(identificador).toLowerCase();
       var u = S().usuarios.filter(function (x) { return x.nombreUsuario.toLowerCase() === id || (x.email || '').toLowerCase() === id; })[0];
       if (!u || !u.activo) err('No hay ninguna cuenta activa con ese correo.', { correo: 'Correo no encontrado.' });
-      GestorNotificaciones.notificar('Recuperar contraseña', u.nombre, u.telefono, '🔑 Enlace para restablecer tu contraseña: https://hnoscalvo.es/reset/' + Math.random().toString(36).slice(2, 8), null);
+      GestorNotificaciones.notificar('Recuperar contraseña', u.nombre, u.telefono, '🔑 Enlace para restablecer tu contraseña: https://hnoscalvo.es/reset/' + Math.random().toString(36).slice(2, 8), null, 'personal:' + u.id);
       save();
       return true;
     },
@@ -443,6 +492,7 @@
       }, extra || {});
       S().pedidos.push(p);
       GestorNotificaciones.enviarConfirmacionPedido(p.codigo);
+      GestorNotificaciones.notificarNuevoPedido(p);
       save();
       return p;
     },
@@ -518,6 +568,7 @@
       this._exigir(p, 'entregarEnTienda');
       p.cobro = cobro || 'Efectivo';
       this._cambiarEstado(p, 'Entregado', 'Recogido en tienda (' + p.cobro + ')');
+      GestorNotificaciones.notificarEntregaEnTienda(p);
       save();
     },
     reprogramarEntrega: function (codigo, nuevaFecha) {
@@ -603,7 +654,7 @@
       GestorPedidos._exigir(o.p, 'clienteAusente');
       if (o.pt) { o.pt.estado = 'no entregado'; o.pt.motivo = txt(motivo) || 'Cliente ausente'; }
       GestorPedidos._cambiarEstado(o.p, 'Pendiente de reprogramar', txt(motivo) || 'Cliente ausente');
-      GestorNotificaciones.notificarAusencia(o.p);
+      GestorNotificaciones.notificarAusencia(o.p, txt(motivo));
       save();
     },
     finalizarRuta: function (idRuta) {
@@ -613,6 +664,7 @@
       if (pend) err('Quedan ' + pend + ' parada(s) sin resolver.');
       r.estado = 'finalizada'; r.horaFin = App.ahora().slice(11);
       var rep = byId('usuarios', r.idRepartidor); if (rep) rep.disponible = true;
+      GestorNotificaciones.notificarFinRuta(r);
       save();
     },
     actualizarDisponibilidad: function (idRepartidor, disponible) {

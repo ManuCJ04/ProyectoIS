@@ -77,7 +77,7 @@
         submitLabel: '✔ Confirmar entrega', onCancel: cerrar,
         onSubmit: function (v) {
           if (ui.run(function () { App.GestorReparto.marcarPedidoEntregado(p.id, v.cobro); return true; }, function () {
-            var n = App.store.state.notificaciones[App.store.state.notificaciones.length - 1];
+            var n = App.store.state.notificaciones.filter(function (x) { return x.idPedido === p.id && x.para === 'cliente:' + p.idCliente; }).pop();
             return p.codigo + ' entregado. ' + (n.estado === 'enviada' ? 'Cliente avisado por WhatsApp.' : 'Aviso pendiente de reenvío (API sin respuesta).');
           })) cerrar();
         } });
