@@ -76,6 +76,11 @@
           h('li', null, h('strong', null, '🧹 Día nuevo'), ': borra pedidos, rutas, WhatsApp y producción, como si la panadería acabara de abrir. Conserva catálogo, stock, clientes, empleados y las sesiones abiertas: ideal para seguir un pedido desde cero.'),
           h('li', null, h('strong', null, '⚙ Simulación'), ': «API de WhatsApp caída» (las operaciones se guardan y los avisos quedan «pendientes de reenvío») y «Obrador sin conexión» (la calculadora sigue funcionando, RNF-02). También permite reiniciar los datos de ejemplo y ocultar la barra.'),
           h('li', null, 'Cada pantalla indica los casos de uso que cubre (', ui.cu('10'), '). Cada rol solo ve en su menú los casos de uso que tiene autorizados. Si entra en otra ruta escribiendo la URL, ve «Acceso no autorizado».'))),
+      ui.card('Esquemas animados',
+        h('p', null, 'Antes de probar la app, mira cómo circula la información: dos esquemas animados con los actores, los estados y los WhatsApp de cada paso.'),
+        h('div', { class: 'row-gap' },
+          ui.btn('📦 Flujo de un pedido', function () { R.go('esquemas?flujo=pedidos'); }, 'btn-pri btn-sm'),
+          ui.btn('🌾 Compra de stock', function () { R.go('esquemas?flujo=stock'); }, 'btn-pri btn-sm'))),
       ui.card('Recorrido guiado: del pedido online a la entrega',
         h('p', { class: 'muted small' }, 'Sigue el diagrama de actividad de la Entrega 9 y los diagramas de estados de la Entrega 8.'),
         h('ol', { class: 'recorrido' }, PASOS.map(function (p, i) {

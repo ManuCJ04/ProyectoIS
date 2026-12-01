@@ -36,6 +36,13 @@ sin conexión, reiniciar los datos de ejemplo u ocultar la barra.
 En la pantalla de acceso, pulsar una fila de «Credenciales de prueba»
 rellena el formulario.
 
+Esquemas del flujo (menú Ayuda → «Esquemas del flujo», también sin iniciar sesión)
+---------------------------------------------------------------------------------
+Dos esquemas animados para entender la estructura antes de probar la app:
+  - Flujo de un pedido: a domicilio, recogida en tienda o cliente ausente.
+  - Compra de stock: reposición normal, albarán duplicado o artículo agotado.
+Cada paso indica actor, caso de uso, método del gestor, estado y WhatsApp enviado.
+
 Credenciales de prueba (contraseña de todas: demo1234)
 ------------------------------------------------------
 Rol                     Correo
