@@ -305,8 +305,8 @@
           onkeydown: function (e) { if (e.key === 'Escape') ocultarPreview(); } },
           h('span', { class: 'ses-ico', 'aria-hidden': 'true' }, ICONO[inf.rol]),
           h('span', { class: 'ses-txt' }, h('span', { class: 'ses-nombre' }, x.tipo === 'cliente' ? inf.nombre.split(' ').slice(0, 2).join(' ') : inf.nombre), h('span', { class: 'ses-rol' }, CORTO[inf.rol])),
-          p.n && !act ? h('span', { class: 'ses-badge tareas', 'aria-hidden': 'true' }, '📋 ' + p.n) : null,
-          p.wa && !act ? h('span', { class: 'ses-badge wa', 'aria-hidden': 'true' }, '💬 ' + p.wa) : null),
+          p.n ? h('span', { class: 'ses-badge tareas', 'aria-hidden': 'true' }, '📋 ' + p.n) : null,
+          p.wa ? h('span', { class: 'ses-badge wa', 'aria-hidden': 'true' }, '💬 ' + p.wa) : null),
         h('button', { type: 'button', class: 'ses-x', 'aria-label': 'Cerrar sesión de ' + inf.nombre, title: 'Cerrar sesión', onclick: function () { ocultarPreview(); cerrarSesion(x); } }, '×'));
       tab.addEventListener('mouseenter', function () { mostrarPreview(tab, x, act); });
       tab.addEventListener('mouseleave', programarOcultar);
