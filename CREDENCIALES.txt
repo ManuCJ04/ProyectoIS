@@ -1,0 +1,45 @@
+PROTOTIPO · PANADERÍA BOLLERÍA H.NOS CALVO S.L. (Entrega 10)
+==========================================================
+
+Cómo ejecutarlo
+---------------
+Abrir el fichero index.html con doble clic (Chrome, Edge o Firefox).
+No necesita instalación, servidor ni conexión a internet.
+Los datos se guardan en el propio navegador; el botón «↺ Reiniciar» de la
+barra superior restaura los datos de ejemplo.
+
+Inicio de sesión
+----------------
+Hay un único formulario de acceso con correo y contraseña. El sistema
+distingue el tipo de usuario por el dominio del correo:
+  - @hnoscalvo.es  → personal de la panadería (vista según su rol)
+  - cualquier otro → cliente de la tienda online
+El dominio @hnoscalvo.es está reservado: un cliente no puede registrarse con él.
+
+Barra de sesiones (arriba, modo demo)
+-------------------------------------
+Cada pestaña es una sesión abierta (p. ej. un obrador y un repartidor).
+Pulsar una pestaña cambia a esa sesión; todas comparten los mismos datos.
+El número de cada pestaña es lo que tiene pendiente ese actor y cambia al
+momento cuando actúa otro (el cliente ve 💬 cuando le llega un WhatsApp).
+«+ Abrir sesión»: con correo y contraseña, o acceso rápido sin contraseña.
+«+ Abrir sesión» → «Abrir otra ventana»: dos ventanas lado a lado, cada una
+con su propia sesión.
+«⚙ Simulación»: API de WhatsApp caída, obrador sin conexión, reiniciar los
+datos de ejemplo u ocultar la barra.
+En la pantalla de acceso, pulsar una fila de «Credenciales de prueba»
+rellena el formulario.
+
+Credenciales de prueba (contraseña de todas: demo1234)
+------------------------------------------------------
+Rol                     Correo
+Gerente                 joseluis@hnoscalvo.es
+Gerente                 julia@hnoscalvo.es
+Personal de mostrador   ana@hnoscalvo.es
+Operario de obrador     pedro@hnoscalvo.es
+Repartidor              jfrancisco@hnoscalvo.es  (tiene una ruta en curso)
+Repartidor              luis@hnoscalvo.es        (disponible para nuevas rutas)
+Cliente                 maria@demo.es
+Cliente                 bar@demo.es
+Cliente                 antonio@demo.es
+Cliente                 carmen@demo.es
