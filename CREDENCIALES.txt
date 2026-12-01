@@ -29,6 +29,8 @@ de esa persona (la gerencia recibe cada pedido nuevo, entrega e incidencia).
 «+ Abrir sesión» → «Abrir otra ventana»: dos ventanas lado a lado, cada una
 con su propia sesión.
 «💬 Mi WhatsApp» (cabecera de cada usuario): los mensajes que ha recibido esa persona.
+«🧹 Día nuevo»: borra pedidos, rutas, WhatsApp y producción (como si la panadería
+acabara de abrir); conserva catálogo, stock, clientes, empleados y sesiones.
 «⚙ Simulación»: registro de envíos de la API de WhatsApp, API caída, obrador
 sin conexión, reiniciar los datos de ejemplo u ocultar la barra.
 En la pantalla de acceso, pulsar una fila de «Credenciales de prueba»

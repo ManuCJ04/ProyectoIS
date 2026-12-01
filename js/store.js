@@ -210,6 +210,17 @@
       if (typeof this.onChange === 'function') this.onChange();
     },
     /** Restaura los datos de ejemplo conservando las sesiones abiertas (los ids de la semilla son estables). */
+    /** «Día nuevo»: la panadería recién abierta. Borra pedidos, rutas, WhatsApp, producción y ajustes;
+        conserva catálogo, stock, clientes, empleados, proveedores, recetas y las sesiones abiertas. */
+    limpiarDia: function () {
+      var s = this.state;
+      s.pedidos = []; s.rutas = []; s.notificaciones = []; s.calculos = []; s.ajustes = [];
+      ['pedidos', 'rutas', 'notificaciones', 'calculos', 'ajustes'].forEach(function (k) { s.seq[k] = 0; });
+      s.usuarios.forEach(function (u) { if (u.rol === 'Repartidor') u.disponible = true; });
+      s.ui.waVistoPor = {}; s.ui.waVistas = 0; s.ui.carritos = {};
+      this.save();
+      return s;
+    },
     reset: function () {
       var prev = this.state;
       this.state = seed();

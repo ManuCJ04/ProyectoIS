@@ -320,6 +320,14 @@
       h('div', { class: 'ses-tabs', role: 'tablist', 'aria-label': 'Sesiones abiertas' }, tabs, nueva),
       desplegable([h('span', { 'aria-hidden': 'true' }, '+'), h('span', { class: 'demo-btn-txt' }, ' Abrir sesión')], { class: 'ses-mas', title: 'Abrir otra sesión' }, menuAbrirSesion),
       h('span', { class: 'demo-spacer' }),
+      h('button', { type: 'button', class: 'demo-btn', title: 'Empezar el día en limpio: sin pedidos, rutas, WhatsApp ni producción', onclick: function () {
+        App.ui.confirm('Se borrarán todos los pedidos, rutas, mensajes de WhatsApp y la producción del día, como si la panadería acabara de abrir. Se conservan el catálogo, el stock, los clientes, los empleados y las sesiones abiertas.', function () {
+          App.store.limpiarDia(); previo = null;
+          doc.querySelectorAll('#ses-avisos > *, .wa-toast').forEach(function (e) { e.remove(); });
+          App.ui.toast('Día nuevo: panadería abierta y sin pedidos.');
+          var r = rolActual(); go(r ? HOME[r] : 'login');
+        }, 'Empezar día nuevo', true);
+      } }, '🧹', h('span', { class: 'demo-btn-txt' }, ' Día nuevo')),
       desplegable(['⚙', h('span', { class: 'demo-btn-txt' }, ' Simulación'), simOn.length ? h('span', { class: 'pill pill-rojo' }, simOn.join(' · ')) : null,
           pendWa ? h('span', { class: 'pill pill-warn', title: pendWa + ' WhatsApp pendientes de reenvío' }, '⟳ ' + pendWa) : null],
         { class: 'demo-btn', title: 'Simular fallos, reiniciar datos u ocultar la barra' }, menuSimulacion, true));
