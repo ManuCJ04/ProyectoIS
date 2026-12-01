@@ -416,6 +416,21 @@
       }));
   }
 
+  /** Aviso del gerente: pedidos a domicilio listos y sin ruta → lleva a «Planificar ruta» (CU-24). */
+  function avisoReparto() {
+    var h = App.ui.h, ps = App.GestorReparto.pedidosPlanificables();
+    if (!ps.length) return null;
+    var n = ps.length, titulo = n + (n === 1 ? ' pedido listo' : ' pedidos listos') + ' para organizar el reparto';
+    var cli = function (p) { var c = App.store.byId('clientes', p.idCliente); return c ? c.nombre : ''; };
+    var det = ps.slice(0, 3).map(function (p) { return p.codigo + ' · ' + cli(p); }).join('  ·  ') + (n > 3 ? '  y ' + (n - 3) + ' más' : '');
+    return h('button', { type: 'button', class: 'seg-aviso', onclick: function () { go('rutas'); }, 'aria-label': titulo + '. Ver más' },
+      h('span', { class: 'seg-aviso-ico', 'aria-hidden': 'true' }, '🚚', h('span', { class: 'seg-aviso-latido' })),
+      h('span', { class: 'seg-aviso-cuerpo' },
+        h('strong', { class: 'seg-aviso-tit' }, titulo),
+        h('span', { class: 'seg-aviso-det' }, det)),
+      h('span', { class: 'seg-aviso-ir' }, 'Ver más →'));
+  }
+
   function render() {
     var h = App.ui.h, s = App.store.state;
     var app = doc.getElementById('app');
@@ -460,7 +475,7 @@
       h('button', { type: 'button', class: 'btn-icon menu-toggle', 'aria-label': 'Abrir menú', onclick: function () { doc.body.classList.toggle('menu-abierto'); } }, '☰'),
       h('a', { href: '#/' + HOME[rol], class: 'brand' }, h('span', { class: 'brand-logo', 'aria-hidden': 'true' }, '🥖'), h('span', null, h('strong', null, 'H.Nos Calvo'), h('small', null, rol === 'Cliente' ? 'Tienda online' : 'Gestión interna'))),
       h('span', { class: 'spacer' }), cuenta));
-    app.appendChild(h('div', { class: 'layout' }, menu(rol, path), h('main', { class: 'main', id: 'main' }, contenido)));
+    app.appendChild(h('div', { class: 'layout' }, menu(rol, path), h('main', { class: 'main', id: 'main' }, rol === 'Gerente' && path !== 'rutas' ? avisoReparto() : null, contenido)));
     doc.body.classList.remove('menu-abierto');
     doc.title = (r ? r.titulo + ' · ' : '') + 'H.Nos Calvo';
   }
