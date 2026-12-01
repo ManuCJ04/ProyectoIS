@@ -48,9 +48,9 @@
     }, { ancho: true });
   }
 
-  R.register('catalogo', { roles: ['PersonalMostrador', 'Gerente'], titulo: 'Catálogo', grupo: 'Catálogo y precios', menu: 'Productos y precios', icono: '🥐', cus: function (rol) { return rol === 'Gerente' ? ['16', '17', '19'] : ['16', '17', '18']; }, render: function (params, rol) {
+  R.register('catalogo', { roles: ['PersonalMostrador', 'Gerente'], titulo: 'Catálogo', grupo: 'Catálogo y precios', menu: 'Productos y precios', icono: '🥐', cus: function (rol) { return rol === 'Gerente' ? ['17', '19'] : ['16', '17', '18']; }, render: function (params, rol) {
     var cat = App.GestorProductos.consultarCatalogo(false);
-    var cus = rol === 'Gerente' ? ['16', '17', '19'] : ['16', '17', '18'];
+    var cus = rol === 'Gerente' ? ['17', '19'] : ['16', '17', '18'];
     return ui.page('Catálogo de productos', cus, ui.btn('+ Añadir producto', function () { formProducto(null); }, 'btn-pri'),
       rol === 'Gerente' ? ui.aviso('Como gerente gestionas los precios (CU-19). La edición de datos descriptivos la realiza el personal de mostrador (CU-18).', 'info') : null,
       ui.card(null, ui.table({ id: 'catalogo', rows: cat,

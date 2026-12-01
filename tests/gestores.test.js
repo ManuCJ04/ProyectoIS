@@ -33,14 +33,21 @@ test('CU-10: API WhatsApp caída → pedido guardado y notificación pendiente d
   assert.strictEqual(nt.estado, 'enviada');
 });
 
-test('CU-15: iniciar preparación descuenta stock; cancelar lo libera y quita de la ruta', () => {
+test('Diagrama de Pedido: iniciarPreparacion [hay stock] no descuenta; marcarListo / actualizar stock; cancelar libera solo si se descontó', () => {
   const App = app(); const s = App.store.state;
   const linea = s.lineasStock.find(l => l.tipo === 'producto' && l.idArticulo === 1);
   const antes = linea.cantidad;
   const p = App.GestorPedidos.realizarPedidoOnline(1, [{ idProducto: 1, cantidad: 3 }], entrega(App));
   App.GestorPedidos.iniciarPreparacion(p.codigo);
-  assert.strictEqual(linea.cantidad, antes - 3);
+  assert.strictEqual(linea.cantidad, antes, 'iniciar preparación solo comprueba el stock');
+  assert.strictEqual(p.stockDescontado, false);
+  const q = App.GestorPedidos.realizarPedidoOnline(1, [{ idProducto: 1, cantidad: 1 }], entrega(App));
+  App.GestorPedidos.iniciarPreparacion(q.codigo);
+  App.GestorPedidos.cancelarPedido(q.codigo);
+  assert.strictEqual(linea.cantidad, antes, 'cancelar en preparación no devuelve nada');
   App.GestorPedidos.marcarListo(p.codigo);
+  assert.strictEqual(linea.cantidad, antes - 3, 'marcar listo actualiza el stock');
+  assert.strictEqual(p.stockDescontado, true);
   const ruta = App.GestorReparto.planificarRuta(App.hoy(), 6, [p.id], 'Peñalsordo', '09:00');
   App.GestorPedidos.cancelarPedido(p.codigo);
   assert.strictEqual(p.estado, 'Cancelado');
@@ -104,6 +111,7 @@ test('CU-25/26/27: iniciar ruta, entregar, ausente → reprogramar, finalizar', 
   assert.strictEqual(App.store.byId('pedidos', 5).estado, 'Pendiente de reprogramar');
   App.GestorReparto.finalizarRuta(r.id);
   assert.strictEqual(r.estado, 'finalizada');
+  App.GestorReparto.actualizarDisponibilidad(6, true);
   assert.strictEqual(App.store.byId('usuarios', 6).disponible, true);
   App.GestorPedidos.reprogramarEntrega('PED-0005');
   assert.strictEqual(App.store.byId('pedidos', 5).estado, 'Listo');
@@ -211,4 +219,41 @@ test('Bandeja de WhatsApp por sesión y no leídos', () => {
   assert.strictEqual(N.noLeidas({ tipo: 'personal', id: 1 }).length >= 1, true, 'cada gerente tiene sus propios no leídos');
   App.GestorUsuarios.recuperarContrasena('ana@hnoscalvo.es');
   assert.strictEqual(N.bandeja(mos).length, 1);
+});
+
+test('iniciarPreparacion tiene en cuenta lo reservado por otros pedidos en preparación', () => {
+  const App = app(); const s = App.store.state;
+  const linea = s.lineasStock.find(l => l.tipo === 'producto' && l.idArticulo === 9);   // Bizcocho: 6 ud, 1 ya en preparación (PED-0003)
+  const p = App.GestorPedidos.realizarPedidoOnline(1, [{ idProducto: 9, cantidad: 6 }], entrega(App));
+  lanza(() => App.GestorPedidos.iniciarPreparacion(p.codigo), /stock/i);
+  assert.strictEqual(p.estado, 'Pendiente');
+});
+
+test('Secuencia Notificar al cliente: planificar y finalizar no cambian la disponibilidad; la actualiza el repartidor', () => {
+  const App = app(); const luis = App.store.byId('usuarios', 6);
+  const r = App.GestorReparto.planificarRuta(App.hoy(), 6, [4], 'Capilla', '09:00');
+  assert.strictEqual(luis.disponible, true, 'planificar no la cambia');
+  App.GestorReparto.iniciarRuta(r.id);
+  App.GestorReparto.actualizarDisponibilidad(6, false);
+  App.GestorReparto.marcarPedidoEntregado(4, 'Efectivo');
+  App.GestorReparto.finalizarRuta(r.id);
+  assert.strictEqual(luis.disponible, false, 'finalizarRuta no la cambia');
+  App.GestorReparto.actualizarDisponibilidad(6, true);
+  assert.strictEqual(luis.disponible, true);
+});
+
+test('Diagrama LineaStock: Agotado marca el producto no disponible y pasar a Disponible lo vuelve a marcar', () => {
+  const App = app(); const s = App.store.state;
+  const flores = App.store.byId('productos', 11);
+  assert.strictEqual(flores.disponible, false, 'semilla: Flores fritas agotado → no disponible');
+  App.GestorStock.ajustarStock(11, 10, 'Error de conteo');           // Agotado → Disponible / marcar disponible
+  assert.strictEqual(flores.disponible, true);
+  App.GestorStock.ajustarStock(11, 0, 'Merma');                       // Disponible → Agotado / marcar no disponible
+  assert.strictEqual(flores.disponible, false);
+  App.GestorStock.ajustarStock(11, 2, 'Error de conteo');             // Agotado → Stock bajo / solo alerta
+  assert.strictEqual(App.store.byId('lineasStock', 11).estado, 'Stock bajo');
+  assert.strictEqual(flores.disponible, false, 'el diagrama no marca disponible en Agotado → Stock bajo');
+  const ingr = s.lineasStock.find(l => l.tipo === 'ingrediente' && l.idArticulo === 1);
+  App.GestorStock.ajustarStock(ingr.id, 0, 'Merma');                  // ingredientes no tienen flag de venta
+  assert.strictEqual(ingr.estado, 'Agotado');
 });

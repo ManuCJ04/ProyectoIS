@@ -3,7 +3,7 @@
   'use strict';
   var App = root.App = root.App || {};
   var KEY = 'calvo-demo-v1';
-  var VERSION = 2;
+  var VERSION = 3;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function fmtDate(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -90,6 +90,7 @@
     });
     s.lineasStock.forEach(function (l) {
       l.estado = l.cantidad === 0 ? 'Agotado' : (l.cantidad <= l.stockMinimo ? 'Stock bajo' : 'Disponible');
+      if (l.tipo === 'producto' && l.estado === 'Agotado') s.productos[l.idArticulo - 1].disponible = false;
     });
 
     s.albaranes.push({ id: 1, numero: 'ALB-2026-0412', idProveedor: 1, fecha: App.diaRel(-6), observaciones: '', lineas: [{ idLineaStock: 101, cantidad: 200, precio: 0.55 }], total: 110 });
@@ -133,7 +134,7 @@
     }
     ped({ tipo: 'online', idCliente: 1, entrega: manana + 'T09:00', dom: true, estado: 'Pendiente', lineas: [linea(1, 2), linea(6, 1)] });
     ped({ tipo: 'manual', canal: 'WhatsApp', idCliente: 2, entrega: manana + 'T07:30', dom: true, estado: 'Pendiente', lineas: [linea(3, 20), linea(2, 4)], obs: 'Dejar en la puerta trasera' });
-    ped({ tipo: 'manual', canal: 'Teléfono', idCliente: 3, entrega: hoy + 'T12:00', dom: false, estado: 'En preparación', desc: true, lineas: [linea(9, 1)] });
+    ped({ tipo: 'manual', canal: 'Teléfono', idCliente: 3, entrega: hoy + 'T12:00', dom: false, estado: 'En preparación', lineas: [linea(9, 1)] });
     ped({ tipo: 'online', idCliente: 4, entrega: hoy + 'T11:00', dom: true, estado: 'Listo', desc: true, lineas: [linea(7, 1), linea(1, 2)] });
     ped({ tipo: 'manual', canal: 'Teléfono', idCliente: 3, entrega: hoy + 'T11:30', dom: true, estado: 'Listo', desc: true, lineas: [linea(2, 1), linea(4, 2)] });
     ped({ tipo: 'online', idCliente: 1, entrega: hoy + 'T13:00', dom: false, estado: 'Listo', desc: true, lineas: [linea(12, 1)] });

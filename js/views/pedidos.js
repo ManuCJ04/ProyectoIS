@@ -9,9 +9,9 @@
     var sm = compacto ? ' btn-sm' : '';
     var es = function (m, roles) { return t.indexOf(m) >= 0 && roles.indexOf(rol) >= 0; };
     if (es('iniciarPreparacion', ['PersonalMostrador', 'OperarioObrador']))
-      b.push(ui.btn('▶ Iniciar preparación', function () { ui.run(function () { App.GestorPedidos.iniciarPreparacion(p.codigo); }, p.codigo + ' en preparación: stock descontado (CU-15).'); }, 'btn-pri' + sm));
+      b.push(ui.btn('▶ Iniciar preparación', function () { ui.run(function () { App.GestorPedidos.iniciarPreparacion(p.codigo); }, p.codigo + ' en preparación: hay stock disponible (CU-15).'); }, 'btn-pri' + sm));
     if (es('marcarListo', ['PersonalMostrador', 'OperarioObrador']))
-      b.push(ui.btn('✔ Marcar listo', function () { ui.run(function () { App.GestorPedidos.marcarListo(p.codigo); }, p.codigo + ' listo' + (p.entregaADomicilio ? ': a la espera de ruta.' : ': avisado el cliente para recogida.')); }, 'btn-pri' + sm));
+      b.push(ui.btn('✔ Marcar listo', function () { ui.run(function () { App.GestorPedidos.marcarListo(p.codigo); }, p.codigo + ' listo y stock actualizado' + (p.entregaADomicilio ? ': a la espera de ruta.' : ': avisado el cliente para recogida.')); }, 'btn-pri' + sm));
     if (es('entregarEnTienda', ['PersonalMostrador']))
       b.push(ui.btn('🏪 Entregar en tienda', function () { entregarEnTienda(p); }, 'btn-pri' + sm));
     if (es('reprogramarEntrega', ['PersonalMostrador']))
@@ -123,7 +123,7 @@
         ps.length ? ps.map(tarjeta) : h('p', { class: 'muted small' }, 'Nada por aquí.'));
     }
     return ui.page('Preparación de pedidos', ['15'], null,
-      h('p', { class: 'muted' }, 'Pendiente → «Iniciar preparación» (descuenta stock) → «Marcar listo». Los pedidos a domicilio pasan a reparto; los de recogida se entregan en tienda.'),
+      h('p', { class: 'muted' }, 'Pendiente → «Iniciar preparación» (comprueba que hay stock) → «Marcar listo» (actualiza el stock). Los pedidos a domicilio pasan a reparto; los de recogida se avisan y se entregan en tienda.'),
       ui.card('Total a elaborar (pendientes + en preparación)', Object.keys(tot).length
         ? h('div', { class: 'chips' }, Object.keys(tot).map(function (id) { return h('span', { class: 'chip estatico' }, h('strong', null, tot[id]), ' × ' + V.producto(id).nombre); }))
         : h('p', { class: 'muted' }, 'No hay producción pendiente.')),

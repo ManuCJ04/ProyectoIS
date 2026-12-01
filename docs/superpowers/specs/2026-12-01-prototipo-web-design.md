@@ -146,7 +146,7 @@ Si el interruptor "API caída" está activo, las notificaciones nuevas quedan co
 - CU-11 Registrar pedido manual: buscar o crear cliente, canal (teléfono / WhatsApp / mostrador), líneas, entrega.
 - Panel de pedidos (CU-12, CU-13, CU-14): listado filtrable por estado y canal.
 - CU-15 Preparar pedido:
-  - «Iniciar preparación» descuenta stock;
+  - «Iniciar preparación» comprueba que hay stock (descontando lo reservado por otros pedidos en preparación);
   - «Marcar listo»;
   - «Entregar en tienda» si no va a domicilio.
 - CU-07, CU-08, CU-09: gestión de clientes, alta / modificación / baja e historial.
@@ -194,8 +194,8 @@ Transiciones:
 |---|---|---|---|---|
 | — | `confirmarPedido()` | — | Pendiente | genera código `PED-0001…`; notificación de confirmación |
 | Pendiente | `modificarPedido()` | no iniciada la preparación | Pendiente | — |
-| Pendiente | `iniciarPreparacion()` | hay stock | En preparación | descuenta stock de los productos |
-| En preparación | `marcarListo()` | — | Listo | — |
+| Pendiente | `iniciarPreparacion()` | hay stock disponible | En preparación | — |
+| En preparación | `marcarListo()` | — | Listo | actualizar stock (descuenta los productos) |
 | Listo | `iniciarRuta()` | entregaADomicilio = true | En reparto | notificación "en reparto" |
 | Listo | `entregarEnTienda()` | entregaADomicilio = false | Entregado | — |
 | En reparto | `marcarPedidoEntregado()` | — | Entregado | registra cobro; notificación de entrega |
@@ -218,7 +218,8 @@ Transiciones:
 
 Las LineaStock cubren tanto **productos terminados** (unidades) como **ingredientes** (kg / l).
 
-- El pedido descuenta las LineaStock de producto.
+- El pedido descuenta las LineaStock de producto al marcarse listo.
+- Productos: al pasar a «Agotado» se marcan como no disponibles para la venta, y al pasar a «Disponible» desde «Agotado» o «Creado» se vuelven a marcar disponibles, como indica el diagrama. Entre «Agotado» y «Stock bajo» el diagrama no lo indica, así que el producto sigue no disponible hasta que el mostrador lo reactive.
 - El albarán puede añadir a cualquiera de los dos tipos.
 
 ### 8.3 Pedido online (CU-10 y diagrama de actividad)
@@ -249,7 +250,8 @@ El pedido manual (CU-11) usa las mismas validaciones y también envía la confir
 
 **Iniciar y finalizar**:
 - `iniciarRuta`: la ruta pasa a «en curso» y sus pedidos a «En reparto».
-- `finalizarRuta`: solo cuando todas las paradas están resueltas. La ruta pasa a «finalizada» y el repartidor vuelve a disponible.
+- `finalizarRuta`: solo cuando todas las paradas están resueltas. La ruta pasa a «finalizada».
+- Disponibilidad del repartidor (secuencia «Notificar al cliente»): planificar no la cambia; la cambia el propio repartidor con `actualizarDisponibilidad()`. La interfaz la llama tras `iniciarRuta()` (no disponible) y tras `finalizarRuta()` (disponible).
 
 ### 8.6 Usuarios (CU-04/05)
 - `nombreUsuario` debe ser único.
@@ -335,6 +337,7 @@ El texto está pensado para poder copiarse a la memoria de la Entrega 10.
 ## 12. Decisiones tomadas por Claude (a revisar)
 - Seguir la **memoria** frente al `.txt` de clases de la Entrega 3 cuando difieren.
 - La fórmula de la calculadora de masas y la capacidad de 120 kg por tanda.
-- El stock se descuenta al **iniciar la preparación**, no al confirmar el pedido. Es coherente con la guarda del diagrama de Pedido y con "liberar stock si ya fue descontado".
+- El stock se **comprueba** al iniciar la preparación y se **actualiza al marcar listo**, como dice el diagrama de estados de Pedido (`marcarListo() / actualizar stock`). Cancelar solo devuelve stock si ya se había descontado.
+- Ampliaciones aceptadas que no están en los documentos: WhatsApp a la gerencia (pedido nuevo, entrega, ausencia, cancelación, fin de ruta), bandeja de WhatsApp por usuario, acceso único por dominio de correo y barra de sesiones de la demo.
 - Los nombres de los empleados se toman del organigrama; Ana Ruiz, Pedro Sánchez, Luis Gómez y los clientes son inventados.
 - Persistencia en `localStorage` con botón de reinicio, y cliente por defecto María López.

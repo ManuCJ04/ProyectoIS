@@ -360,6 +360,12 @@
       l.estado = M().estadoLinea(l.cantidad, l.stockMinimo);
       l.ultimaActualizacion = App.ahora();
       if (l.estado === 'Stock bajo' && antes !== 'Stock bajo') GestorNotificaciones.enviarAlertaStock(l.id);
+      // Diagrama LineaStock: «/ marcar no disponible» al pasar a Agotado y «/ marcar disponible» al pasar a Disponible
+      if (l.tipo === 'producto' && l.estado !== antes) {
+        var prod = byId('productos', l.idArticulo);
+        if (prod && l.estado === 'Agotado') prod.disponible = false;
+        else if (prod && l.estado === 'Disponible' && (antes === 'Agotado' || antes === 'Creado')) prod.disponible = true;
+      }
     },
     registrarEntrada: function (idLinea, cantidad) { var l = byId('lineasStock', idLinea); this._aplicar(l, l.cantidad + cantidad); },
     descontarStock: function (idLinea, cantidad) {
@@ -544,21 +550,39 @@
       save();
       return true;
     },
+    /** Unidades de un producto comprometidas por pedidos «En preparación» que aún no han actualizado el stock. */
+    _reservado: function (idProducto, excluir) {
+      return S().pedidos.filter(function (q) { return q.estado === 'En preparación' && !q.stockDescontado && q !== excluir; })
+        .reduce(function (t, q) { return t + q.lineas.filter(function (l) { return l.idProducto === idProducto; }).reduce(function (a, l) { return a + l.cantidad; }, 0); }, 0);
+    },
+    /** Diagrama de Pedido: iniciarPreparacion() [hay stock disponible]. Solo comprueba; el stock se actualiza al marcar listo. */
     iniciarPreparacion: function (codigo) {
-      var p = this._get(codigo);
+      var p = this._get(codigo), self = this;
       this._exigir(p, 'iniciarPreparacion');
-      var disp = this.comprobarDisponibilidad(p.lineas);
-      if (!disp.ok) err('No hay stock suficiente para preparar: ' + disp.faltantes.map(function (f) { return f.nombre + ' (faltan ' + r2(f.solicitado - f.disponible) + ')'; }).join('; ') + '.');
-      p.lineas.forEach(function (l) { GestorStock.descontarStock(GestorProductos.lineaStock(l.idProducto).id, l.cantidad); });
-      p.stockDescontado = true;
+      var falt = p.lineas.filter(function (l) {
+        var ls = GestorProductos.lineaStock(l.idProducto);
+        return !ls || ls.cantidad - self._reservado(l.idProducto, p) < l.cantidad;
+      }).map(function (l) {
+        var ls = GestorProductos.lineaStock(l.idProducto), libre = ls ? r2(ls.cantidad - self._reservado(l.idProducto, p)) : 0;
+        return byId('productos', l.idProducto).nombre + ' (pide ' + l.cantidad + ', libres ' + Math.max(0, libre) + ')';
+      });
+      if (falt.length) err('No hay stock disponible para preparar: ' + falt.join('; ') + '.');
       var u = GestorUsuarios.actual();
       this._cambiarEstado(p, 'En preparación', u ? 'Iniciado por ' + u.nombre : '');
       save();
       return true;
     },
+    /** Diagrama de Pedido: marcarListo() / actualizar stock. */
     marcarListo: function (codigo) {
       var p = this._get(codigo);
       this._exigir(p, 'marcarListo');
+      if (!p.stockDescontado) {
+        var disp = this.comprobarDisponibilidad(p.lineas.map(function (l) { return { idProducto: l.idProducto, cantidad: l.cantidad }; }));
+        var sinStock = disp.faltantes.filter(function (f) { var ls = GestorProductos.lineaStock(f.idProducto); return !ls || ls.cantidad < f.solicitado; });
+        if (sinStock.length) err('No se puede actualizar el stock: ' + sinStock.map(function (f) { return f.nombre + ' (faltan ' + r2(f.solicitado - f.disponible) + ')'; }).join('; ') + '. Registra la producción o un ajuste de stock.');
+        p.lineas.forEach(function (l) { GestorStock.descontarStock(GestorProductos.lineaStock(l.idProducto).id, l.cantidad); });
+        p.stockDescontado = true;
+      }
       this._cambiarEstado(p, 'Listo', p.entregaADomicilio ? 'A la espera de ruta de reparto' : 'Avisado para recogida en tienda');
       if (!p.entregaADomicilio) GestorNotificaciones.notificarListoRecogida(p);
       save();
@@ -604,7 +628,6 @@
         p.idRuta = r.id;
         r.puntos.push({ idPedido: p.id, orden: i + 1, direccion: p.direccionEntrega, horaEstimada: ('0' + Math.floor(min / 60) % 24).slice(-2) + ':' + ('0' + min % 60).slice(-2), estado: 'pendiente', motivo: '' });
       });
-      rep.disponible = false;
       S().rutas.push(r); save();
       return r;
     },
@@ -614,7 +637,7 @@
       r.puntos = r.puntos.filter(function (x) { return x.idPedido !== Number(idPedido); });
       r.puntos.forEach(function (x, i) { x.orden = i + 1; });
       byId('pedidos', idPedido).idRuta = null;
-      if (!r.puntos.length) { S().rutas = S().rutas.filter(function (x) { return x !== r; }); var rep = byId('usuarios', r.idRepartidor); if (rep) rep.disponible = true; }
+      if (!r.puntos.length) S().rutas = S().rutas.filter(function (x) { return x !== r; });
       save();
     },
     consultarRutaAsignada: function (idRepartidor) {
@@ -663,13 +686,12 @@
       var pend = r.puntos.filter(function (x) { return x.estado === 'pendiente'; }).length;
       if (pend) err('Quedan ' + pend + ' parada(s) sin resolver.');
       r.estado = 'finalizada'; r.horaFin = App.ahora().slice(11);
-      var rep = byId('usuarios', r.idRepartidor); if (rep) rep.disponible = true;
       GestorNotificaciones.notificarFinRuta(r);
       save();
     },
     actualizarDisponibilidad: function (idRepartidor, disponible) {
       var r = this.consultarRutaAsignada(idRepartidor);
-      if (disponible && r) err('Tienes una ruta ' + r.estado + ' asignada; finalízala antes de marcarte disponible.');
+      if (disponible && r && r.estado === 'en curso') err('Tienes una ruta en curso; finalízala antes de marcarte disponible.');
       byId('usuarios', idRepartidor).disponible = !!disponible; save();
     }
   };

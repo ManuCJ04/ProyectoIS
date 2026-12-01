@@ -107,9 +107,11 @@
       cuerpo = ui.card('Ruta #' + r.id + ' · ' + r.zona,
         h('div', { class: 'row-between' }, h('div', null, ui.badge(r.estado), ' ', h('span', { class: 'muted' }, ui.fecha(r.fecha) + ' · salida ' + r.horaSalida + ' · ' + r.puntos.length + ' parada(s)')),
           r.estado === 'planificada' ? ui.btn('▶ Iniciar ruta', function () {
-            ui.confirm('Al iniciar la ruta los pedidos pasan a «En reparto» y se avisa a cada cliente por WhatsApp.', function () { ui.run(function () { App.GestorReparto.iniciarRuta(r.id); }, 'Ruta iniciada (CU-25).'); }, 'Iniciar ruta');
+            ui.confirm('Al iniciar la ruta los pedidos pasan a «En reparto», se avisa a cada cliente por WhatsApp y quedas como no disponible.', function () {
+              ui.run(function () { App.GestorReparto.iniciarRuta(r.id); App.GestorReparto.actualizarDisponibilidad(u.id, false); }, 'Ruta iniciada (CU-25).');
+            }, 'Iniciar ruta');
           }, 'btn-pri') : r.estado === 'en curso' ? ui.btn('🏁 Finalizar ruta', function () {
-            ui.run(function () { App.GestorReparto.finalizarRuta(r.id); }, 'Ruta finalizada: vuelves a estar disponible (CU-27).');
+            ui.run(function () { App.GestorReparto.finalizarRuta(r.id); App.GestorReparto.actualizarDisponibilidad(u.id, true); }, 'Ruta finalizada y disponibilidad actualizada (CU-27).');
           }, pend ? 'btn-sec' : 'btn-pri', { disabled: !!pend, title: pend ? 'Quedan paradas por resolver' : '' }) : null),
         h('ol', { class: 'paradas' }, r.puntos.map(function (pt) {
           var p = App.store.byId('pedidos', pt.idPedido);

@@ -13,7 +13,7 @@
       'En «Mis datos» actualizas tu teléfono, dirección o contraseña, o das de baja la cuenta.'],
     PersonalMostrador: [
       '«Registrar pedido manual»: para encargos por teléfono, WhatsApp o en el propio mostrador. Elige el cliente; el teléfono y la dirección se rellenan solos.',
-      '«Preparar pedidos»: tablero Pendiente → En preparación → Listo. «Iniciar preparación» descuenta el stock; «Marcar listo» avisa al cliente si es para recoger.',
+      '«Preparar pedidos»: tablero Pendiente → En preparación → Listo. «Iniciar preparación» comprueba que hay stock; «Marcar listo» actualiza el stock y avisa al cliente si es para recoger.',
       '«Todos los pedidos»: búsqueda y filtros. Desde aquí se modifica, cancela, entrega en tienda o reprograma un pedido que no se pudo entregar.',
       '«Clientes»: alta, modificación, baja e historial de pedidos de cada cliente.',
       '«Productos y precios»: añade productos y modifica sus datos (nombre, categoría, IVA, alérgenos).',
@@ -41,7 +41,7 @@
   var PASOS = [
     { rol: 'Cliente', ruta: 'tienda', t: 'Cliente: añade productos al carrito y confirma un pedido a domicilio.', cu: '16 · 10' },
     { rol: null, wa: true, t: 'Cliente: pulsa «💬 Mi WhatsApp» (arriba a la derecha) para ver su confirmación. La pestaña del gerente mostrará 💬 con el aviso del pedido nuevo.', cu: '10' },
-    { rol: 'PersonalMostrador', ruta: 'preparacion', t: 'Mostrador: en «Preparar pedidos» inicia la preparación del nuevo pedido (se descuenta el stock).', cu: '15' },
+    { rol: 'PersonalMostrador', ruta: 'preparacion', t: 'Mostrador: en «Preparar pedidos» inicia la preparación del nuevo pedido (se comprueba que hay stock).', cu: '15' },
     { rol: 'OperarioObrador', ruta: 'obrador/calculadora', t: 'Obrador: calcula la masa necesaria y confirma la producción. Después, en «Preparar pedidos», marca el pedido como listo.', cu: '28 · 15' },
     { rol: 'Gerente', ruta: 'rutas', t: 'Gerente: planifica una ruta con el pedido y asígnala a Luis Gómez (repartidor disponible).', cu: '24' },
     { rol: 'Repartidor', ruta: 'mi-ruta', rep: 6, t: 'Repartidor (Luis): inicia la ruta; el cliente recibe «en reparto».', cu: '25' },
