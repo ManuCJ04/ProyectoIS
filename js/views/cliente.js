@@ -16,6 +16,82 @@
   }
   function unidadesCarrito() { return carrito().reduce(function (a, l) { return a + l.cantidad; }, 0); }
 
+  /* ───── Seguimiento del pedido (estilo tienda online) ───── */
+  var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  function cuando(f) {
+    if (!f) return '';
+    var d = new Date(f.slice(0, 10) + 'T12:00'), hoy = App.hoy(), man = App.diaRel(1);
+    var dia = f.slice(0, 10) === hoy ? 'hoy' : f.slice(0, 10) === man ? 'mañana' : DIAS[d.getDay()] + ' ' + f.slice(8, 10) + '/' + f.slice(5, 7);
+    return dia + (f.length > 10 ? ' a las ' + f.slice(11, 16) : '');
+  }
+  function horaDe(p, estado) {
+    var e = p.historial.filter(function (x) { return x.estado === estado; }).pop();
+    return e ? cuando(e.fecha) : '';
+  }
+  /** Qué está pasando ahora con el pedido y qué viene después, en lenguaje de cliente. */
+  function situacion(p) {
+    var dom = p.entregaADomicilio, ruta = p.idRuta ? App.store.byId('rutas', p.idRuta) : null;
+    var rep = ruta ? App.store.byId('usuarios', ruta.idRepartidor) : null;
+    var pt = ruta ? ruta.puntos.filter(function (x) { return x.idPedido === p.id; })[0] : null;
+    var entrega = (dom ? 'Entrega prevista ' : 'Recogida prevista ') + cuando(p.fechaEntrega);
+    switch (p.estado) {
+      case 'Pendiente': return { paso: 0, tono: 'info', titulo: 'Pedido confirmado', texto: 'Lo hemos recibido. La panadería empezará a prepararlo en breve; hasta entonces puedes modificarlo.', siguiente: 'Preparación en el obrador', entrega: entrega };
+      case 'En preparación': return { paso: 1, tono: 'info', titulo: 'Estamos preparándolo', texto: 'El obrador está elaborando tus productos.', siguiente: dom ? 'Se asignará a una ruta de reparto' : 'Te avisaremos cuando puedas recogerlo', entrega: entrega };
+      case 'Listo':
+        if (!dom) return { paso: 2, tono: 'ok', titulo: '¡Listo para recoger!', texto: 'Pásate por la tienda (C/ Salao, 3) de 06:00 a 15:00.', siguiente: 'Recogida en tienda', entrega: entrega };
+        if (ruta) return { paso: 2, tono: 'info', titulo: 'Listo y asignado a una ruta', texto: 'Saldrá con ' + (rep ? rep.nombre : 'el repartidor') + ' en la ruta de las ' + ruta.horaSalida + (pt ? ' (parada ' + pt.orden + ', hacia las ' + pt.horaEstimada + ')' : '') + '.', siguiente: 'Salida en reparto', entrega: entrega };
+        return { paso: 2, tono: 'info', titulo: 'Listo, esperando ruta de reparto', texto: 'Tu pedido ya está preparado. La gerencia lo asignará a la próxima ruta de reparto.', siguiente: 'Asignación a un repartidor', entrega: entrega };
+      case 'En reparto':
+        var antes = ruta && pt ? ruta.puntos.filter(function (x) { return x.orden < pt.orden && x.estado === 'pendiente'; }).length : 0;
+        return { paso: 3, tono: 'info', titulo: '¡En camino! 🚚', texto: (rep ? rep.nombre : 'El repartidor') + ' lleva tu pedido' + (pt ? ': eres la parada ' + pt.orden + ' de ' + ruta.puntos.length + ', llegada estimada hacia las ' + pt.horaEstimada : '') + '. ' + (antes === 1 ? 'Queda 1 parada antes que la tuya.' : antes > 1 ? 'Quedan ' + antes + ' paradas antes que la tuya.' : 'Eres la siguiente parada.'), siguiente: 'Entrega en tu dirección', entrega: entrega };
+      case 'Pendiente de reprogramar': return { paso: 3, tono: 'warn', titulo: 'No pudimos entregarlo', texto: 'Pasamos por ' + p.direccionEntrega + (pt && pt.motivo ? ' (' + pt.motivo.toLowerCase() + ')' : '') + '. Te contactaremos para fijar una nueva entrega.', siguiente: 'Nueva fecha de entrega', entrega: entrega };
+      case 'Entregado': return { paso: 4, tono: 'ok', titulo: dom ? 'Entregado ✅' : 'Recogido ✅', texto: '¡Gracias por tu compra! ' + (p.cobro ? 'Pago: ' + p.cobro + '.' : ''), siguiente: null, entrega: (dom ? 'Entregado ' : 'Recogido ') + horaDe(p, 'Entregado') };
+    }
+    return null;
+  }
+  function tarjetaSeguimiento(p) {
+    var s = situacion(p), dom = p.entregaADomicilio;
+    var pasos = dom ? [['Confirmado', 'Pendiente'], ['En preparación', 'En preparación'], ['Listo', 'Listo'], ['En camino', 'En reparto'], ['Entregado', 'Entregado']]
+      : [['Confirmado', 'Pendiente'], ['En preparación', 'En preparación'], ['Listo para recoger', 'Listo'], ['Recogido', 'Entregado']];
+    var actual = dom ? s.paso : Math.min(s.paso, 3);
+    if (!dom && p.estado === 'Entregado') actual = 3;
+    var pct = actual / (pasos.length - 1) * 100;
+    var resumen = p.lineas.map(function (l) { return l.cantidad + '× ' + V.producto(l.idProducto).nombre; }).join(', ');
+    return h('article', { class: 'seg seg-' + s.tono, 'aria-label': 'Seguimiento del pedido ' + p.codigo },
+      h('div', { class: 'seg-head' },
+        h('div', null, h('div', { class: 'seg-titulo' }, s.titulo), h('div', { class: 'seg-entrega' }, s.entrega)),
+        h('div', { class: 'seg-cod' }, h('strong', null, p.codigo), h('span', { class: 'muted small' }, V.modalidad(p) + ' · ' + ui.money(p.total)))),
+      h('div', { class: 'seg-track', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': pasos.length - 1, 'aria-valuenow': actual, 'aria-valuetext': pasos[actual][0] },
+        h('div', { class: 'seg-linea' }, h('span', { class: 'seg-relleno', style: { width: pct + '%' } })),
+        pasos.map(function (ps, i) {
+          var hora = i <= actual ? horaDe(p, ps[1]) : '';
+          return h('div', { class: 'seg-paso' + (i < actual ? ' hecho' : i === actual ? ' actual' : ''), style: { left: (i / (pasos.length - 1) * 100) + '%' } },
+            h('span', { class: 'seg-punto', 'aria-hidden': 'true' }, i < actual ? '✓' : ''),
+            h('span', { class: 'seg-lbl' }, ps[0]), hora ? h('span', { class: 'seg-hora' }, hora) : null);
+        })),
+      h('p', { class: 'seg-texto' }, s.texto),
+      h('div', { class: 'seg-pie' },
+        h('span', { class: 'muted small seg-items' }, resumen),
+        s.siguiente ? h('span', { class: 'seg-sig' }, 'Siguiente: ', h('strong', null, s.siguiente)) : null,
+        h('span', { class: 'seg-acc' },
+          ui.btn('Ver detalle', function () { V.detallePedido(p); }, 'btn-sec btn-sm'),
+          App.model.puede(p, 'modificarPedido') ? ui.btn('Modificar', function () { V.modificarPedido(p); }, 'btn-sec btn-sm') : null,
+          App.model.puede(p, 'cancelarPedido') ? ui.btn('Cancelar', function () { V.cancelarPedido(p); }, 'btn-peligro-sec btn-sm') : null)));
+  }
+  /** Sección «Tus pedidos en curso»: pedidos activos y los entregados hoy. null si no hay ninguno. */
+  function seguimiento(c) {
+    var hoy = App.hoy();
+    var ps = App.GestorClientes.consultarPedidos(c.id).filter(function (p) {
+      if (p.estado === 'Cancelado') return false;
+      if (p.estado === 'Entregado') { var u = p.historial[p.historial.length - 1]; return u && u.fecha.slice(0, 10) === hoy; }
+      return true;
+    }).sort(function (a, b) { return a.fechaEntrega < b.fechaEntrega ? -1 : 1; });
+    if (!ps.length) return null;
+    return h('section', { class: 'seg-seccion', 'aria-label': 'Tus pedidos en curso' },
+      h('h2', { class: 'seg-h2' }, 'Tus pedidos en curso', h('span', { class: 'seg-n' }, ps.length)),
+      ps.map(tarjetaSeguimiento));
+  }
+
   R.register('tienda', { roles: ['Cliente'], titulo: 'Catálogo', grupo: 'Tienda', menu: 'Catálogo', icono: '🥐', cus: ['16'], render: function () {
     var cat = App.GestorProductos.consultarCatalogo(true);
     var cats = []; cat.forEach(function (p) { if (cats.indexOf(p.categoria) < 0) cats.push(p.categoria); });
@@ -24,6 +100,7 @@
     var n = unidadesCarrito();
     return ui.page('Nuestros productos', ['16'],
       ui.btn('🛒 Ver carrito y pedir' + (n ? ' (' + n + ')' : ''), function () { R.go('pedido-nuevo'); }, n ? 'btn-pri' : 'btn-sec'),
+      seguimiento(App.GestorClientes.actual()),
       h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar por categoría' },
         [''].concat(cats).map(function (c) {
           return h('button', { type: 'button', class: 'chip' + (filtro === c ? ' activo' : ''), 'aria-pressed': String(filtro === c), onclick: function () { App.store.state.ui.filtroCat = c; App.store.save(); R.render(); } }, c || 'Todo');
@@ -94,18 +171,8 @@
   R.register('mis-pedidos', { roles: ['Cliente'], titulo: 'Mis pedidos', grupo: 'Pedidos', menu: 'Mis pedidos', icono: '📦', cus: ['09', '12', '13', '14'], render: function () {
     var c = App.GestorClientes.actual();
     var ps = App.GestorClientes.consultarPedidos(c.id);
-    var activos = ps.filter(function (p) { return ['Entregado', 'Cancelado'].indexOf(p.estado) < 0; });
     return ui.page('Mis pedidos', ['09', '12', '13', '14'], ui.btn('+ Nuevo pedido', function () { R.go('tienda'); }, 'btn-pri'),
-      activos.length ? h('div', { class: 'grid-cards' }, activos.map(function (p) {
-        return h('div', { class: 'card pedido-card' },
-          h('div', { class: 'row-between' }, h('strong', null, p.codigo), ui.badge(p.estado)),
-          h('div', { class: 'muted small' }, V.modalidad(p) + ' · ' + ui.fecha(p.fechaEntrega) + ' · ' + ui.money(p.total)),
-          V.timeline(p),
-          h('div', { class: 'row-gap' },
-            ui.btn('Ver detalle', function () { V.detallePedido(p); }, 'btn-sec btn-sm'),
-            App.model.puede(p, 'modificarPedido') ? ui.btn('Modificar', function () { V.modificarPedido(p); }, 'btn-sec btn-sm') : null,
-            App.model.puede(p, 'cancelarPedido') ? ui.btn('Cancelar', function () { V.cancelarPedido(p); }, 'btn-peligro-sec btn-sm') : null));
-      })) : null,
+      seguimiento(c),
       ui.card('Historial de pedidos', ui.table({ id: 'mis-pedidos', rows: ps, empty: 'Aún no has hecho ningún pedido.',
         search: function (p) { return p.codigo; }, searchPlaceholder: 'Buscar por código…',
         filters: [{ label: 'Estado', options: App.model.ESTADOS_PEDIDO, fn: function (p, v) { return p.estado === v; } }],

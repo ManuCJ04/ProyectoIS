@@ -185,7 +185,7 @@
       rows.forEach(function (r) {
         var tr = h('tr', { class: def.onRow ? 'clickable' : '', onclick: def.onRow ? function (e) { if (!e.target.closest('button,a,input,select')) def.onRow(r); } : null },
           def.columns.map(function (c) { return h('td', { class: c.cls || '', 'data-label': c.label }, c.render ? c.render(r) : r[c.key]); }),
-          def.actions ? h('td', { class: 'acciones' }, def.actions(r)) : null);
+          def.actions ? h('td', { class: 'acciones' }, h('div', { class: 'acciones-in' }, def.actions(r))) : null);
         body.appendChild(tr);
       });
     }

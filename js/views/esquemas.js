@@ -96,6 +96,27 @@
     }
   };
 
+  /* ───────────── Descripción emergente de cada paso ───────────── */
+  var tipEl = null;
+  function ocultarTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
+  function mostrarTip(g, p, i, total) {
+    ocultarTip();
+    var c = CARRILES[p.c];
+    tipEl = h('div', { class: 'esq-tip' + (p.error ? ' error' : ''), role: 'tooltip' },
+      h('div', { class: 'esq-tip-head' }, h('span', { 'aria-hidden': 'true' }, c[0]), h('strong', null, p.t.replace('\n', ' ')), h('span', { class: 'esq-tip-n' }, (i + 1) + '/' + total)),
+      h('div', { class: 'esq-tip-meta' }, c[1], p.cu ? ' · CU-' + p.cu.split(' · ').join(', CU-') : '', p.e ? ' · estado: ' + p.e : ''),
+      h('p', null, p.d),
+      h('code', null, p.m),
+      p.wa ? h('div', { class: 'esq-tip-wa' }, '💬 Envía WhatsApp a ' + p.wa.map(function (w) { return w[0]; }).join(' y ')) : null);
+    document.body.appendChild(tipEl);
+    var r = g.querySelector('rect').getBoundingClientRect(), w = tipEl.offsetWidth, hh = tipEl.offsetHeight;
+    var top = r.bottom + 8;
+    if (top + hh > window.innerHeight - 8) top = Math.max(8, r.top - hh - 8);
+    tipEl.style.top = top + 'px';
+    tipEl.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 8)) + 'px';
+  }
+  window.addEventListener('scroll', ocultarTip, true);
+
   /* ───────────── Motor del esquema ───────────── */
   var activo = null;   // { detener() } del esquema en pantalla
 
@@ -137,7 +158,11 @@
         t.textContent = l;
       });
       var n = S('text', { x: cx(i) - NW / 2 + 7, y: cy(p.c) - NH / 2 + 11, class: 'esq-num' }, g); n.textContent = i + 1;
-      g.addEventListener('click', function () { ctl.ir(i, true); });
+      g.addEventListener('click', function () { ocultarTip(); ctl.ir(i, true); });
+      g.addEventListener('mouseenter', function () { mostrarTip(g, p, i, pasos.length); });
+      g.addEventListener('mouseleave', ocultarTip);
+      g.addEventListener('focus', function () { mostrarTip(g, p, i, pasos.length); });
+      g.addEventListener('blur', ocultarTip);
       g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ctl.ir(i, true); } });
       nodos.push(g);
     });
@@ -267,6 +292,7 @@
 
   var cont = null;
   function pintar(DEF, escKey) {
+    ocultarTip();
     if (activo) activo.detener();
     var e = crearEsquema(DEF, escKey);
     activo = e.ctl;
@@ -277,6 +303,7 @@
 
   R.register('esquemas', { publica: true, roles: ['Cliente', 'PersonalMostrador', 'OperarioObrador', 'Repartidor', 'Gerente'], titulo: 'Esquemas del flujo', grupo: 'Ayuda', menu: 'Esquemas del flujo', icono: '🗺️',
     render: function (params, rol) {
+      ocultarTip();
       if (activo) activo.detener();
       var flujo = params.flujo === 'stock' ? 'stock' : 'pedidos';
       var DEF = flujo === 'stock' ? STOCK : PEDIDO;
