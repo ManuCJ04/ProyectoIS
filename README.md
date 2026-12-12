@@ -2,6 +2,11 @@
 
 Interfaz ejecutable (Entrega 10 de Ingeniería del Software) del sistema de gestión de la panadería: pedidos online y manuales, preparación, stock y compras, reparto con avisos por WhatsApp (simulados) y calculadora de masas para el obrador.
 
+## Web publicada
+
+- https://manucj04.github.io/ProyectoIS/ (GitHub Pages, se actualiza con cada push a `main`)
+- https://proyectois.pages.dev/ (Cloudflare Pages, réplica)
+
 ## Cómo ejecutarlo
 
 Abre `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalación, servidor ni internet. Los datos se guardan en el navegador; **⚙ Simulación → Reiniciar datos de ejemplo** los restaura.

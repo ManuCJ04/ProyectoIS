@@ -602,3 +602,4 @@ button.kpi:hover { box-shadow: var(--shadow); }
   .table-scroll { overflow: visible !important; }
   a { color: #000; }
 }
+.doc-web { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; word-break: break-word; }

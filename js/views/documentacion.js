@@ -12,7 +12,7 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\[([^\]]+)\]\((#\/[^)\s]*)\)/g, '<a href="$2">$1</a>');
+      .replace(/\[([^\]]+)\]\(((?:#\/|https:\/\/)[^)\s]*)\)/g, '<a href="$2">$1</a>');
   }
   function celda(x, tag) { return typeof x === 'string' || typeof x === 'number' ? h(tag || 'td', { html: md(x) }) : h(tag || 'td', null, x); }
   function P(s) { return h('p', { html: md(s) }); }
@@ -28,6 +28,8 @@
   function NOTA(s, tipo) { return h('div', { class: 'aviso aviso-' + (tipo || 'info') + ' doc-nota', html: md(s) }); }
   function S(id, titulo) { return { id: id, titulo: titulo, hijos: Array.prototype.slice.call(arguments, 2) }; }
 
+  var WEB = 'https://manucj04.github.io/ProyectoIS/';
+  var WEB_ALT = 'https://proyectois.pages.dev/';
   var DOCS = [
     { path: 'docs/usuario', menu: 'Manual de usuario', icono: '📘', titulo: 'Manual de usuario' },
     { path: 'docs/programador', menu: 'Manual del programador', icono: '🛠️', titulo: 'Manual del programador' },
@@ -47,7 +49,9 @@
       h('div', { class: 'tabs doc-tabs', role: 'tablist' }, DOCS.map(function (d) {
         return h('a', { href: '#/' + d.path, role: 'tab', class: 'tab' + (d.path === actual ? ' activo' : ''), 'aria-selected': String(d.path === actual) }, d.icono + ' ' + d.menu);
       })),
-      h('div', { class: 'doc-intro' }, intro.map(P)),
+      h('div', { class: 'doc-intro' }, intro.map(P),
+        h('p', { class: 'doc-web' }, '🌐 Versión en línea: ', h('a', { href: WEB + '#/' + actual }, WEB + '#/' + actual),
+          h('span', { class: 'muted small' }, ' · Aplicación: ', h('a', { href: WEB }, WEB), ' · Réplica: ', h('a', { href: WEB_ALT }, WEB_ALT)))),
       indice,
       secciones.map(function (s, i) {
         return h('section', { class: 'card doc-sec', id: 'doc-' + s.id },
@@ -55,7 +59,7 @@
             h('button', { type: 'button', class: 'linklike small doc-arriba', onclick: function () { window.scrollTo({ top: 0, behavior: 'smooth' }); } }, '↑ Índice')),
           s.hijos);
       }),
-      h('p', { class: 'muted small doc-pie' }, 'Panadería Bollería H.Nos Calvo S.L. · Prototipo de la Entrega 10 de Ingeniería del Software · Datos ficticios.'));
+      h('p', { class: 'muted small doc-pie' }, 'Panadería Bollería H.Nos Calvo S.L. · Prototipo de la Entrega 10 de Ingeniería del Software · Datos ficticios · ', h('a', { href: WEB }, WEB)));
   }
 
   /* ───────────── Datos derivados del código ───────────── */
@@ -220,7 +224,8 @@
 
       S('requisitos', 'Requisitos y puesta en marcha',
         UL(['**Navegador**: Chrome, Edge o Firefox actualizados (ordenador, tableta o móvil).',
-          '**Instalación**: ninguna. Abre el fichero `index.html` con doble clic. No necesita internet.',
+          '**En línea**: entra en [manucj04.github.io/ProyectoIS](https://manucj04.github.io/ProyectoIS/) (réplica en [proyectois.pages.dev](https://proyectois.pages.dev/)). Cada navegador guarda sus propios datos de prueba.',
+          '**Sin conexión**: abre el fichero `index.html` del proyecto con doble clic. No necesita instalación ni internet.',
           '**Datos**: se guardan en el propio navegador. Si cierras y vuelves a abrir, siguen ahí.',
           '**Volver al principio**: «⚙ Simulación → Reiniciar datos de ejemplo» restaura los datos de fábrica; «🧹 Día nuevo» deja la panadería sin pedidos pero conserva catálogo, stock y personas.']),
         NOTA('Si el navegador bloquea el almacenamiento (por ejemplo, en algunos modos privados) verás un aviso amarillo: la aplicación funciona igual, pero los cambios se pierden al recargar.')),
@@ -406,6 +411,11 @@
           'Abre `index.html` en el navegador. Opcionalmente sirve la carpeta: `python -m http.server 8000` y entra en `http://localhost:8000`.',
           'Tras editar un fichero, recarga la página (F5). No hay paso de compilación.',
           'Ejecuta las pruebas de la lógica con Node.js 16+: `node tests/run.js`.']),
+        H('Publicación'),
+        UL(['**GitHub Pages**: [manucj04.github.io/ProyectoIS](https://manucj04.github.io/ProyectoIS/) se publica desde la rama `main` (carpeta raíz). Cada `git push` a `main` actualiza la web en uno o dos minutos.',
+          '**Cloudflare Pages** (réplica): [proyectois.pages.dev](https://proyectois.pages.dev/), conectado al mismo repositorio.',
+          'Al ser ficheros estáticos no hay que configurar nada más: ni servidor, ni variables de entorno, ni paso de compilación.',
+          'Los PDF de `docs/pdf/` se generan imprimiendo estas páginas desde la versión en línea (Chrome → Imprimir → Guardar como PDF, sin encabezados), así que sus enlaces apuntan a la web publicada. Hay que regenerarlos si cambia el contenido.']),
         H('Depurar desde la consola del navegador (F12)'),
         PRE("App.store.state                      // todo el estado\nApp.store.state.pedidos              // una colección\nApp.GestorPedidos.listarPorEstado('Listo')\nApp.model.transiciones({ estado: 'Pendiente' })\nApp.router.cambiarActor('Repartidor', 6)   // abrir sesión como Luis\nApp.store.reset(); App.router.render()     // datos de fábrica"),
         NOTA('Los datos se guardan en `localStorage` con la clave `calvo-demo-v1`; la sesión activa de cada ventana en `sessionStorage` (`calvo-sesion-activa`). Borrarlos desde las herramientas del navegador equivale a reiniciar.')),
@@ -713,7 +723,8 @@
           ['01/12/2026', 'Aviso al gerente de pedidos listos para organizar el reparto.'],
           ['01/12/2026', 'Aviso al repartidor: libre o pedidos pendientes para finalizar el reparto.'],
           ['02/12/2026', 'Bloqueo de indexación por buscadores (`meta robots` y `robots.txt`).'],
-          ['12/12/2026', 'Manual de usuario, manual del programador y documentación complementaria integrados en la web.']]))
+          ['12/12/2026', 'Manual de usuario, manual del programador y documentación complementaria integrados en la web, con versión PDF.'],
+          ['12/12/2026', 'Publicación en GitHub Pages (manucj04.github.io/ProyectoIS) además de Cloudflare Pages.']]))
     ], rol);
   }
 
