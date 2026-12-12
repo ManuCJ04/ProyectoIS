@@ -9,7 +9,7 @@
   /* ───────────── Helpers de maquetación ───────────── */
   /* Al generar los PDF se abre la página con ?pdf=1: los enlaces internos (#/ruta) se escriben
      absolutos a la web publicada para que sigan funcionando dentro del PDF. */
-  var PDF = /[?&]pdf=1/.test(location.search);
+  var PDF = /[?&]pdf=1(&|$)/.test(location.search);
   function enlaceInterno(ruta) { return PDF ? 'https://manucj04.github.io/ProyectoIS/' + ruta : ruta; }
   /** Mini-marcado: `código`, **negrita** y [texto](#/ruta). El texto se escapa antes. */
   function md(s) {
