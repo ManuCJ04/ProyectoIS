@@ -7,12 +7,17 @@
   var ROLES = ['Cliente', 'PersonalMostrador', 'OperarioObrador', 'Repartidor', 'Gerente'];
 
   /* ───────────── Helpers de maquetación ───────────── */
+  /* Al generar los PDF se abre la página con ?pdf=1: los enlaces internos (#/ruta) se escriben
+     absolutos a la web publicada para que sigan funcionando dentro del PDF. */
+  var PDF = /[?&]pdf=1/.test(location.search);
+  function enlaceInterno(ruta) { return PDF ? 'https://manucj04.github.io/ProyectoIS/' + ruta : ruta; }
   /** Mini-marcado: `código`, **negrita** y [texto](#/ruta). El texto se escapa antes. */
   function md(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\[([^\]]+)\]\(((?:#\/|https:\/\/)[^)\s]*)\)/g, '<a href="$2">$1</a>');
+      .replace(/\[([^\]]+)\]\(((?:#\/|https:\/\/)[^)\s]*)\)/g, '<a href="$2">$1</a>')
+      .replace(/href="(#\/[^"]*)"/g, function (m, r) { return 'href="' + enlaceInterno(r) + '"'; });
   }
   function celda(x, tag) { return typeof x === 'string' || typeof x === 'number' ? h(tag || 'td', { html: md(x) }) : h(tag || 'td', null, x); }
   function P(s) { return h('p', { html: md(s) }); }
@@ -116,7 +121,7 @@
     });
     return res;
   }
-  function enlace(p) { return p.path ? h('a', { href: '#/' + p.path }, p.titulo) : h('span', null, p.titulo); }
+  function enlace(p) { return p.path ? h('a', { href: enlaceInterno('#/' + p.path) }, p.titulo) : h('span', null, p.titulo); }
 
   var CORTO = { Cliente: 'Cliente', PersonalMostrador: 'Mostrador', OperarioObrador: 'Obrador', Repartidor: 'Repartidor', Gerente: 'Gerente' };
 
