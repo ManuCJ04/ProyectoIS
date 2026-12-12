@@ -8,7 +8,7 @@
 
   var ROL_LABEL = { Cliente: 'Cliente', Gerente: 'Gerente', PersonalMostrador: 'Personal de mostrador', OperarioObrador: 'Operario de obrador', Repartidor: 'Repartidor' };
   var HOME = { Cliente: 'tienda', Gerente: 'inicio', PersonalMostrador: 'pedidos', OperarioObrador: 'obrador/calculadora', Repartidor: 'mi-ruta' };
-  var GRUPOS = ['Inicio', 'Tienda', 'Pedidos', 'Clientes', 'Catálogo y precios', 'Stock y compras', 'Reparto', 'Obrador', 'Administración', 'Mi cuenta', 'Ayuda'];
+  var GRUPOS = ['Inicio', 'Tienda', 'Pedidos', 'Clientes', 'Catálogo y precios', 'Stock y compras', 'Reparto', 'Obrador', 'Administración', 'Mi cuenta', 'Ayuda', 'Documentación'];
 
   function rolActual() {
     var s = App.store.state.sesion;

@@ -47,7 +47,7 @@
         f,
         h('div', { class: 'login-links' },
           h('a', { href: '#/registro' }, '¿Eres cliente y no tienes cuenta? Regístrate'), h('br'),
-          h('a', { href: '#/recuperar' }, '¿Has olvidado tu contraseña?'), ' · ', h('a', { href: '#/ayuda' }, 'Ayuda y manual')),
+          h('a', { href: '#/recuperar' }, '¿Has olvidado tu contraseña?'), ' · ', h('a', { href: '#/ayuda' }, 'Ayuda y manual'), ' · ', h('a', { href: '#/docs/usuario' }, 'Documentación')),
         credenciales(f.api)));
   } });
 

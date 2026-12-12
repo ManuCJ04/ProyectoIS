@@ -81,6 +81,12 @@
         h('div', { class: 'row-gap' },
           ui.btn('📦 Flujo de un pedido', function () { R.go('esquemas?flujo=pedidos'); }, 'btn-pri btn-sm'),
           ui.btn('🌾 Compra de stock', function () { R.go('esquemas?flujo=stock'); }, 'btn-pri btn-sm'))),
+      ui.card('Documentación',
+        h('p', null, 'Manuales completos, con índice y listos para imprimir o guardar en PDF.'),
+        h('div', { class: 'row-gap' },
+          ui.btn('📘 Manual de usuario', function () { R.go('docs/usuario'); }, 'btn-sec btn-sm'),
+          ui.btn('🛠️ Manual del programador', function () { R.go('docs/programador'); }, 'btn-sec btn-sm'),
+          ui.btn('📚 Documentación complementaria', function () { R.go('docs/complementaria'); }, 'btn-sec btn-sm'))),
       ui.card('Recorrido guiado: del pedido online a la entrega',
         h('p', { class: 'muted small' }, 'Sigue el diagrama de actividad de la Entrega 9 y los diagramas de estados de la Entrega 8.'),
         h('ol', { class: 'recorrido' }, PASOS.map(function (p, i) {

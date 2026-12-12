@@ -560,3 +560,45 @@ button.kpi:hover { box-shadow: var(--shadow); }
 @media (max-width: 700px) { .seg-aviso-det { white-space: normal; } .seg-aviso-ir { padding: 6px 10px; font-size: .8rem; } }
 @media (prefers-reduced-motion: reduce) { .seg-aviso-latido { animation: none; } .seg-aviso { transition: none; } }
 .seg-aviso-fijo, .seg-aviso-fijo:hover { cursor: default; transform: none; box-shadow: 0 4px 14px rgba(138, 79, 29, .14); }
+
+/* ───────── Documentación (manuales) ───────── */
+.linklike { background: none; border: 0; padding: 0; color: var(--pri); cursor: pointer; font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.linklike:hover { color: var(--pri-hover); }
+.doc-tabs { flex-wrap: wrap; }
+.doc-intro { max-width: 900px; margin-bottom: 12px; }
+.doc-indice ol { columns: 3 220px; column-gap: 28px; margin: 0; padding-left: 1.4em; }
+.doc-indice li { break-inside: avoid; padding: 2px 0; }
+.doc-sec { scroll-margin-top: 70px; }
+.doc-sec p, .doc-sec .doc-list { max-width: 920px; }
+.doc-sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.doc-arriba { text-decoration: none; white-space: nowrap; }
+.doc-h3 { font-size: 1rem; color: var(--pri); margin: 1.1em 0 .4em; }
+.doc-list { padding-left: 1.4em; }
+.doc-list li { margin: 3px 0; }
+.doc-tabla { margin: 8px 0 12px; }
+.doc-tabla th, .doc-tabla td { vertical-align: top; }
+.doc-nota { margin: 10px 0; max-width: 920px; }
+.doc-pre { background: var(--sidebar); color: var(--sidebar-text); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: .82rem; line-height: 1.45; margin: 8px 0 12px; }
+.doc-pre code { background: none; padding: 0; color: inherit; font-variant-ligatures: none; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; white-space: pre; }
+.doc-det { border-bottom: 1px solid var(--border); padding: 8px 0; }
+.doc-det summary { cursor: pointer; }
+.doc-metodos, .doc-campos { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.doc-metodos code, .doc-campos code { font-size: .8rem; }
+.doc-matriz td:not(:first-child), .doc-matriz th:not(:first-child) { text-align: center; }
+.doc-si { color: var(--verde); font-weight: 700; }
+.doc-pie { text-align: center; margin-top: 18px; }
+
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .demo-bar, .demo-mini, .topbar, .sidebar, .doc-tabs, .page-actions, .doc-arriba, .seg-aviso, #toasts, #ses-avisos, .skip { display: none !important; }
+  .layout { display: block !important; }
+  .main { padding: 0 !important; margin: 0 !important; }
+  .card { box-shadow: none; border: 0; padding: 0; margin-bottom: 14px; }
+  .doc-sec { break-before: page; }
+  .doc-indice + .doc-sec { break-before: auto; }
+  .doc-det { display: block; }
+  .doc-pre { background: #f4f4f4; color: #000; border: 1px solid #ccc; white-space: pre-wrap; }
+  .doc-pre code { white-space: pre-wrap; }
+  .table-scroll { overflow: visible !important; }
+  a { color: #000; }
+}
